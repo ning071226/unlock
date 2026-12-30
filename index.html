@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>解锁</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f6f8;
+        --card: #ffffff;
+        --ink: #141a21;
+        --muted: #66727f;
+        --line: #dde3e9;
+        --accent: #0b7a55;
+        --accent-ink: #ffffff;
+        --danger: #c62f3b;
+        --warn-bg: #fdf0f1;
+        --ok-bg: #e9f6f0;
+        --field: #fbfcfd;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1116;
+          --card: #161c23;
+          --ink: #eef2f6;
+          --muted: #94a1ae;
+          --line: #27313c;
+          --accent: #1fae7c;
+          --accent-ink: #06130d;
+          --danger: #ff6b76;
+          --warn-bg: #2a1518;
+          --ok-bg: #10241b;
+          --field: #10161d;
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 28px 18px 40px;
+      }
+      .lock-wrap { display: flex; justify-content: center; margin-top: 10px; }
+      .lock-badge {
+        width: 64px; height: 64px; border-radius: 50%;
+        background: var(--card); border: 1px solid var(--line);
+        display: flex; align-items: center; justify-content: center;
+        color: var(--accent);
+      }
+      .lock-badge svg { width: 30px; height: 30px; }
+      h1 {
+        text-align: center; font-size: 26px; margin: 16px 0 6px; letter-spacing: .02em;
+      }
+      .sub {
+        text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6;
+        margin: 0 8px 22px;
+      }
+      .card {
+        background: var(--card); border: 1px solid var(--line);
+        border-radius: 20px; padding: 22px 18px 18px;
+      }
+      .count-label {
+        text-align: center; color: var(--muted); font-size: 14px; margin: 0;
+      }
+      .countdown {
+        text-align: center;
+        font-size: clamp(64px, 20vw, 96px);
+        font-weight: 800; line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: .01em;
+        margin: 2px 0 4px;
+      }
+      .countdown.urgent { color: var(--danger); }
+      .countdown.expired { color: var(--danger); }
+      .deadline-line {
+        text-align: center; color: var(--muted); font-size: 14px;
+        min-height: 21px; margin: 0 0 18px;
+        font-variant-numeric: tabular-nums;
+      }
+      label.field-label {
+        display: block; font-size: 15px; font-weight: 600; margin-bottom: 8px;
+      }
+      textarea {
+        width: 100%; min-height: 96px; resize: vertical;
+        border: 1.5px solid var(--line); border-radius: 14px;
+        background: var(--field); color: var(--ink);
+        font-size: 16px; line-height: 1.55; padding: 12px 14px;
+        font-family: inherit; outline: none;
+      }
+      textarea:focus { border-color: var(--accent); }
+      .status {
+        display: none; border-radius: 12px; padding: 11px 14px;
+        font-size: 15px; line-height: 1.55; margin-top: 12px;
+      }
+      .status.show { display: block; }
+      .status.ok { background: var(--ok-bg); color: var(--accent); }
+      .status.err { background: var(--warn-bg); color: var(--danger); }
+      .btn-row { display: flex; gap: 10px; margin-top: 14px; }
+      button {
+        font-family: inherit; cursor: pointer; border: none;
+        min-height: 52px; border-radius: 14px; font-size: 17px; font-weight: 700;
+      }
+      .paste-btn {
+        flex: 0 0 104px;
+        background: transparent; color: var(--ink);
+        border: 1.5px solid var(--line);
+      }
+      .unlock-btn {
+        flex: 1; background: var(--accent); color: var(--accent-ink);
+      }
+      .unlock-btn:disabled {
+        background: var(--line); color: var(--muted); cursor: not-allowed;
+      }
+      .result {
+        display: none; text-align: center; padding: 30px 18px 10px;
+      }
+      .result.show { display: block; }
+      .result .done-label { color: var(--accent); font-size: 15px; font-weight: 700; margin: 0 0 10px; }
+      .result .content {
+        font-size: clamp(44px, 14vw, 72px); font-weight: 800; line-height: 1.2;
+        margin: 0; word-break: break-all;
+      }
+      .hint {
+        text-align: center; color: var(--muted); font-size: 13.5px; line-height: 1.7;
+        margin: 18px 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="lock-wrap" aria-hidden="true">
+        <div class="lock-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+            <circle cx="12" cy="16" r="1.6" fill="currentColor" stroke="none"></circle>
+          </svg>
+        </div>
+      </div>
+      <h1>解锁</h1>
+      <p class="sub">把卖家发你的整段消息粘贴到下面，<br />在倒计时结束前点解锁。</p>
+
+      <section class="card" id="unlockCard">
+        <p class="count-label" id="countLabel">剩余时间</p>
+        <div class="countdown" id="countdown">--:--</div>
+        <p class="deadline-line" id="deadlineLine">粘贴暗号后开始倒计时</p>
+
+        <label class="field-label" for="codeInput">粘贴整段消息或暗号</label>
+        <textarea id="codeInput" placeholder="把卖家发你的整段粘贴到这里，暗号会自动识别" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+
+        <div class="btn-row">
+          <button type="button" class="paste-btn" id="pasteBtn">粘贴</button>
+          <button type="button" class="unlock-btn" id="unlockBtn" disabled>解锁</button>
+        </div>
+      </section>
+
+      <section class="result" id="result" aria-live="polite">
+        <p class="done-label">已解锁</p>
+        <p class="content" id="unlockedContent"></p>
+      </section>
+
+      <p class="hint">暗号有效期 2 分钟，超时自动失效。<br />失效了请联系卖家重新发一条。</p>
+    </main>
+
+    <script>
+      var XOR_KEY = 987654321n;
+      var ENCODED_CONTENT = [3900, 3900, 3900];
+
+      function checksum(base36) {
+        var sum = 0;
+        for (var i = 0; i < base36.length; i++) {
+          sum += base36.charCodeAt(i) * (i + 1);
+        }
+        return (sum % 1296).toString(36).toUpperCase().padStart(2, "0");
+      }
+
+      function parseBase36(str) {
+        var value = 0n;
+        for (var i = 0; i < str.length; i++) {
+          var c = str.charCodeAt(i);
+          var digit;
+          if (c >= 48 && c <= 57) digit = c - 48;        // 0-9
+          else if (c >= 65 && c <= 90) digit = c - 55;   // A-Z
+          else return null;
+          value = value * 36n + BigInt(digit);
+        }
+        return value;
+      }
+
+      // 从任意文本里找暗号，返回截止毫秒时间戳；找不到或校验不过返回 null
+      function extractDeadline(text) {
+        if (!text) return null;
+        var upper = String(text).toUpperCase();
+        var m = upper.match(/K-([0-9A-Z]+)-([0-9A-Z]{2})(?![0-9A-Z])/);
+        if (!m) {
+          // 也接受单独粘贴的「编码-校验」（不带 K- 前缀），但要求整段就是它
+          var bare = upper.trim().match(/^([0-9A-Z]{5,})-([0-9A-Z]{2})$/);
+          if (bare) m = bare;
+        }
+        if (!m) return null;
+        var base36 = m[1];
+        var check = m[2];
+        if (checksum(base36) !== check) return null;
+        var encoded = parseBase36(base36);
+        if (encoded === null) return null;
+        var deadline = Number(encoded ^ XOR_KEY);
+        if (!isFinite(deadline) || deadline <= 0) return null;
+        return deadline;
+      }
+
+      // ---- 页面逻辑 ----
+      var input = document.getElementById("codeInput");
+      var countdownEl = document.getElementById("countdown");
+      var countLabel = document.getElementById("countLabel");
+      var deadlineLine = document.getElementById("deadlineLine");
+      var statusEl = document.getElementById("status");
+      var unlockBtn = document.getElementById("unlockBtn");
+      var pasteBtn = document.getElementById("pasteBtn");
+      var resultEl = document.getElementById("result");
+      var cardEl = document.getElementById("unlockCard");
+
+      var deadlineMs = null;
+      var timer = null;
+      var unlocked = false;
+
+      function pad2(n) { return String(n).padStart(2, "0"); }
+
+      function formatClock(ms) {
+        var d = new Date(ms);
+        return pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+      }
+
+      function setStatus(text, kind) {
+        statusEl.textContent = text;
+        statusEl.className = "status show " + kind;
+      }
+      function clearStatus() {
+        statusEl.textContent = "";
+        statusEl.className = "status";
+      }
+
+      function tick() {
+        if (deadlineMs === null || unlocked) return;
+        var remain = deadlineMs - Date.now();
+        if (remain <= 0) {
+          countdownEl.textContent = "00:00";
+          countdownEl.className = "countdown expired";
+          countLabel.textContent = "已超时";
+          deadlineLine.textContent = "暗号已于 " + formatClock(deadlineMs) + " 失效";
+          unlockBtn.disabled = true;
+          setStatus("暗号已超时失效，请联系卖家重新发一条。", "err");
+          if (timer) { clearInterval(timer); timer = null; }
+          return;
+        }
+        var totalSec = Math.ceil(remain / 1000);
+        var mm = Math.floor(totalSec / 60);
+        var ss = totalSec % 60;
+        countdownEl.textContent = pad2(mm) + ":" + pad2(ss);
+        countdownEl.className = "countdown" + (remain <= 30000 ? " urgent" : "");
+        countLabel.textContent = "剩余时间";
+        deadlineLine.textContent = "请在 " + formatClock(deadlineMs) + " 前解锁";
+        unlockBtn.disabled = false;
+      }
+
+      function applyText(text, fromUrl) {
+        if (unlocked) return;
+        var found = extractDeadline(text);
+        if (found === null) {
+          deadlineMs = null;
+          if (timer) { clearInterval(timer); timer = null; }
+          countdownEl.textContent = "--:--";
+          countdownEl.className = "countdown";
+          countLabel.textContent = "剩余时间";
+          deadlineLine.textContent = "粘贴暗号后开始倒计时";
+          unlockBtn.disabled = true;
+          if (String(text).trim().length > 0) {
+            setStatus("没识别到暗号。把卖家发你的整段完整粘贴进来，不要只复制一部分。", "err");
+          } else {
+            clearStatus();
+          }
+          return;
+        }
+        deadlineMs = found;
+        if (Date.now() > deadlineMs) {
+          tick();
+          return;
+        }
+        setStatus(fromUrl ? "已识别暗号，点下面「解锁」。" : "暗号识别成功，点下面「解锁」。", "ok");
+        tick();
+        if (timer) clearInterval(timer);
+        timer = setInterval(tick, 200);
+      }
+
+      input.addEventListener("input", function () { applyText(input.value, false); });
+      input.addEventListener("paste", function () {
+        setTimeout(function () { applyText(input.value, false); }, 0);
+      });
+
+      pasteBtn.addEventListener("click", function () {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          navigator.clipboard.readText().then(function (text) {
+            if (text) {
+              input.value = text;
+              applyText(text, false);
+            } else {
+              input.focus();
+              setStatus("剪贴板是空的，先复制卖家发的整段，再回来粘贴。", "err");
+            }
+          }).catch(function () {
+            input.focus();
+            setStatus("浏览器没让自动粘贴，长按上面的框，点「粘贴」。", "err");
+          });
+        } else {
+          input.focus();
+          setStatus("长按上面的框，点「粘贴」。", "err");
+        }
+      });
+
+      unlockBtn.addEventListener("click", function () {
+        if (deadlineMs === null) return;
+        if (Date.now() > deadlineMs) { tick(); return; }
+        unlocked = true;
+        if (timer) { clearInterval(timer); timer = null; }
+        document.getElementById("unlockedContent").textContent =
+          ENCODED_CONTENT.map(function (n) { return String.fromCharCode(n ^ 0x5a5a); }).join("");
+        cardEl.style.display = "none";
+        resultEl.className = "result show";
+      });
+
+      // 如果链接尾巴里带了暗号（?t=K-... 或 #K-...），自动填入识别
+      (function fromUrl() {
+        var tail = (location.search || "") + " " + (location.hash || "");
+        var decoded = tail;
+        try { decoded = decodeURIComponent(tail); } catch (e) { /* keep raw */ }
+        if (extractDeadline(decoded) !== null) {
+          var m = decoded.toUpperCase().match(/K-[0-9A-Z]+-[0-9A-Z]{2}/);
+          if (m) input.value = m[0];
+          applyText(decoded, true);
+        }
+      })();
+    </script>
+  </body>
+</html>
