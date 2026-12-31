@@ -214,7 +214,6 @@
       (function () {
         var DEFAULT_SECONDS = 120;
         var BURN_MS = 3 * 1000;
-        var KEY = 'tonghua-2026';
         var countdown = document.getElementById('countdown');
         var unlock = document.getElementById('unlock');
         var result = document.getElementById('result');
@@ -224,10 +223,15 @@
         var burnTimer = null;
         var burnDeadline = 0;
         var done = false;
+        var unlocking = false;
 
+        // Link tail: #id=…&d=…&k=…&t=…
+        // k = base64url 32-byte AES key (fresh per link, never in this page);
+        // d = base64url(12-byte IV + AES-GCM ciphertext).
         var params = new URLSearchParams(location.hash.replace(/^#/, ''));
         var id = params.get('id') || '';
         var data = params.get('d') || '';
+        var keyData = params.get('k') || '';
 
         // &t=秒数 is the unlock window after first opening; missing/invalid = 120s.
         var tSeconds = parseFloat(params.get('t'));
@@ -239,7 +243,7 @@
         var storeKey = id ? 'tonghua:' + id : '';
         var record = null;
         var deadline = 0;
-        var valid = !!(id && data);
+        var valid = !!(id && data && keyData && window.crypto && crypto.subtle);
 
         function readRecord() {
           try {
@@ -323,15 +327,38 @@
           countdown.textContent = formatRemaining(remaining);
         }
 
-        function decodeContent() {
-          var b64 = data.replace(/-/g, '+').replace(/_/g, '/');
+        function base64UrlToBytes(value) {
+          if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('bad encoding');
+          var b64 = value.replace(/-/g, '+').replace(/_/g, '/');
           while (b64.length % 4) b64 += '=';
           var binary = atob(b64);
           var bytes = new Uint8Array(binary.length);
           for (var i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length);
+            bytes[i] = binary.charCodeAt(i);
           }
-          return new TextDecoder('utf-8').decode(bytes);
+          return bytes;
+        }
+
+        // AES-256-GCM via WebCrypto. The key exists only in this link's
+        // tail; GCM's auth tag makes any tampering with d or k fail here.
+        function decodeContent() {
+          var keyBytes = base64UrlToBytes(keyData);
+          var payload = base64UrlToBytes(data);
+          if (keyBytes.length !== 32) throw new Error('bad key');
+          // 12-byte IV + at least the 16-byte GCM tag.
+          if (payload.length < 12 + 16) throw new Error('bad payload');
+          var iv = payload.slice(0, 12);
+          var ciphertext = payload.slice(12);
+          return crypto.subtle.importKey(
+            'raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt']
+          ).then(function (key) {
+            keyBytes.fill(0);
+            return crypto.subtle.decrypt(
+              { name: 'AES-GCM', iv: iv }, key, ciphertext
+            );
+          }).then(function (plain) {
+            return new TextDecoder('utf-8', { fatal: true }).decode(plain);
+          });
         }
 
         // Burn: wipe the content and lock the page dead after 3 seconds.
@@ -339,6 +366,7 @@
           stopBurnTimer();
           result.textContent = '';
           data = '';
+          keyData = '';
           document.body.classList.remove('unlocked');
           valid = false;
           expire();
@@ -358,30 +386,46 @@
         }
 
         unlock.addEventListener('click', function () {
-          if (done || !valid || Date.now() >= deadline) {
+          if (done || unlocking || !valid || Date.now() >= deadline) {
             render();
             return;
           }
-          var text;
+          unlocking = true;
+          unlock.disabled = true;
+          var attempt;
           try {
-            text = decodeContent();
+            attempt = decodeContent();
           } catch (e) {
+            attempt = Promise.reject(e);
+          }
+          attempt.then(function (text) {
+            // The window may have closed while decrypting.
+            if (Date.now() >= deadline) {
+              valid = false;
+              expire();
+              return;
+            }
+            done = true;
+            record.used = true;
+            writeRecord();
+            stopTimer();
+            data = '';
+            keyData = '';
+            result.textContent = text;
+            text = '';
+            if (result.textContent.length > 120) result.classList.add('xlong');
+            else if (result.textContent.length > 24) result.classList.add('long');
+            document.body.classList.add('unlocked');
+            burnDeadline = Date.now() + BURN_MS;
+            renderBurn();
+            burnTimer = setInterval(renderBurn, 50);
+          }).catch(function () {
+            // Wrong/tampered key or ciphertext: lock dead, show nothing.
+            data = '';
+            keyData = '';
             valid = false;
             expire();
-            return;
-          }
-          done = true;
-          record.used = true;
-          writeRecord();
-          stopTimer();
-          result.textContent = text;
-          text = '';
-          if (result.textContent.length > 120) result.classList.add('xlong');
-          else if (result.textContent.length > 24) result.classList.add('long');
-          document.body.classList.add('unlocked');
-          burnDeadline = Date.now() + BURN_MS;
-          renderBurn();
-          burnTimer = setInterval(renderBurn, 50);
+          });
         });
 
         // Wall-clock check when returning to the tab, so the content is

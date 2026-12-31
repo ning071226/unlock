@@ -203,6 +203,7 @@
         -webkit-tap-highlight-color: transparent;
       }
       #publish:active { transform: scale(0.97); }
+      #publish:disabled { opacity: 0.6; cursor: default; }
 
       .result {
         width: min(560px, 100%);
@@ -293,12 +294,16 @@
 
     <script>
       // Buyer link format:
-      // unlock2.html#id=<随机编号>&d=<异或+base64url 后的内容>&t=<可解锁秒数>
-      // Buyer page decodes d with the same XOR_KEY, records id + first-open
-      // time in localStorage, allows one unlock within t seconds of first
-      // opening, then burns: 3 seconds after unlocking it locks the page.
+      // unlock2.html#id=<随机编号>&d=<AES-GCM 密文>&k=<密钥>&t=<可解锁秒数>
+      // Each link gets a fresh random AES-GCM 256-bit key; the key exists
+      // only in the link tail (k), never in any page source.
+      //   k = base64url(32-byte raw key)
+      //   d = base64url(12-byte IV || AES-GCM ciphertext incl. auth tag)
+      // Buyer page imports k, decrypts d with the IV prefix, records id +
+      // first-open time in localStorage, allows one unlock within t
+      // seconds of first opening, then burns: 3 seconds after unlocking
+      // it locks the page.
       var BUYER_LINK = "https://ning071226.github.io/unlock/unlock2.html";
-      var XOR_KEY = "tonghua-2026";
 
       var contentInput = document.getElementById("content");
       var publishBtn = document.getElementById("publish");
@@ -331,17 +336,50 @@
         return id;
       }
 
-      function encodeContent(text) {
-        var bytes = new TextEncoder().encode(text);
-        var key = new TextEncoder().encode(XOR_KEY);
+      function bytesToBase64Url(bytes) {
         var bin = "";
-        for (var i = 0; i < bytes.length; i++) {
-          bin += String.fromCharCode(bytes[i] ^ key[i % key.length]);
+        var chunk = 0x8000;
+        for (var i = 0; i < bytes.length; i += chunk) {
+          bin += String.fromCharCode.apply(
+            null,
+            bytes.subarray(i, i + chunk)
+          );
         }
         return btoa(bin)
           .replace(/\+/g, "-")
           .replace(/\//g, "_")
           .replace(/=+$/, "");
+      }
+
+      // AES-GCM with a fresh random key per link. Resolves to
+      // { d: base64url(IV || ciphertext), k: base64url(raw key) }.
+      function encryptContent(text) {
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        return crypto.subtle
+          .generateKey({ name: "AES-GCM", length: 256 }, true, [
+            "encrypt",
+            "decrypt",
+          ])
+          .then(function (key) {
+            return Promise.all([
+              crypto.subtle.encrypt(
+                { name: "AES-GCM", iv: iv },
+                key,
+                new TextEncoder().encode(text)
+              ),
+              crypto.subtle.exportKey("raw", key),
+            ]);
+          })
+          .then(function (parts) {
+            var cipher = new Uint8Array(parts[0]);
+            var packed = new Uint8Array(iv.length + cipher.length);
+            packed.set(iv, 0);
+            packed.set(cipher, iv.length);
+            return {
+              d: bytesToBase64Url(packed),
+              k: bytesToBase64Url(new Uint8Array(parts[1])),
+            };
+          });
       }
 
       function clearResult() {
@@ -391,6 +429,15 @@
         clearResult();
       });
 
+      var publishTimer = null;
+      function publishFailed(message) {
+        publishBtn.textContent = message;
+        clearTimeout(publishTimer);
+        publishTimer = setTimeout(function () {
+          publishBtn.textContent = "我要发布";
+        }, 2600);
+      }
+
       publishBtn.addEventListener("click", function () {
         var content = contentInput.value;
         if (!content.trim()) {
@@ -404,13 +451,40 @@
           customInput.focus();
           return;
         }
-        linkInput.value =
-          BUYER_LINK +
-          "#id=" + randomId() +
-          "&d=" + encodeContent(content) +
-          "&t=" + seconds;
-        result.classList.add("show");
-        copyBtn.textContent = "复制链接";
+        if (!window.crypto || !crypto.subtle) {
+          // AES-GCM needs a secure context; never fall back to weak crypto.
+          publishFailed("浏览器不支持强加密");
+          return;
+        }
+        publishBtn.disabled = true;
+        publishBtn.textContent = "加密中…";
+        encryptContent(content)
+          .then(function (enc) {
+            // Content or time changed while encrypting: drop the stale link.
+            if (
+              contentInput.value !== content ||
+              currentSeconds() !== seconds
+            ) {
+              return;
+            }
+            linkInput.value =
+              BUYER_LINK +
+              "#id=" + randomId() +
+              "&d=" + enc.d +
+              "&k=" + enc.k +
+              "&t=" + seconds;
+            result.classList.add("show");
+            copyBtn.textContent = "复制链接";
+          })
+          .catch(function () {
+            publishFailed("加密失败，再试一次");
+          })
+          .then(function () {
+            publishBtn.disabled = false;
+            if (publishBtn.textContent === "加密中…") {
+              publishBtn.textContent = "我要发布";
+            }
+          });
       });
 
       copyBtn.addEventListener("click", function () {
