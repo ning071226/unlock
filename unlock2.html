@@ -85,6 +85,7 @@
         transition: color .35s ease, text-shadow .35s ease;
         user-select: none;
       }
+      #countdown.hours { font-size: clamp(52px, 15vw, 104px); }
       #countdown.expired {
         color: #ff3b30;
         text-shadow: 0 0 34px rgba(255,59,48,.55), 0 8px 44px rgba(0,0,0,.35);
@@ -123,7 +124,7 @@
       #result {
         display: none;
         max-width: min(720px, 92vw);
-        max-height: 86dvh;
+        max-height: 72dvh;
         overflow-y: auto;
         font-size: clamp(44px, 13vw, 88px);
         line-height: 1.25;
@@ -133,6 +134,8 @@
         white-space: pre-wrap;
         overflow-wrap: anywhere;
         word-break: break-word;
+        user-select: none;
+        -webkit-user-select: none;
       }
       #result.long {
         font-size: clamp(26px, 7vw, 44px);
@@ -156,6 +159,40 @@
         to { opacity: 1; transform: translateY(0) scale(1); }
       }
 
+      /* Burn-after-reading indicator: only while content is visible */
+      #burn {
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: min(280px, 72vw);
+        user-select: none;
+      }
+      body.unlocked #burn { display: flex; }
+      #burn-track {
+        width: 100%;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.22);
+        overflow: hidden;
+      }
+      #burn-bar {
+        height: 100%;
+        width: 100%;
+        border-radius: 999px;
+        background: #ff3b30;
+        transform-origin: left center;
+      }
+      #burn-text {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: .18em;
+        text-indent: .18em;
+        color: rgba(255,255,255,.85);
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 2px 14px rgba(0,0,0,.4);
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .flow, .flow::after, body.unlocked #result { animation: none; }
         #unlock { transition: none; }
@@ -168,20 +205,37 @@
       <div id="countdown" role="timer" aria-label="倒计时">02:00</div>
       <button id="unlock" type="button">解锁</button>
       <div id="result"></div>
+      <div id="burn" aria-hidden="true">
+        <div id="burn-track"><div id="burn-bar"></div></div>
+        <div id="burn-text">阅后即焚 · 3s</div>
+      </div>
     </main>
     <script>
       (function () {
-        var TOTAL_MS = 2 * 60 * 1000;
+        var DEFAULT_SECONDS = 120;
+        var BURN_MS = 3 * 1000;
         var KEY = 'tonghua-2026';
         var countdown = document.getElementById('countdown');
         var unlock = document.getElementById('unlock');
         var result = document.getElementById('result');
+        var burnBar = document.getElementById('burn-bar');
+        var burnText = document.getElementById('burn-text');
         var timer = null;
+        var burnTimer = null;
+        var burnDeadline = 0;
         var done = false;
 
         var params = new URLSearchParams(location.hash.replace(/^#/, ''));
         var id = params.get('id') || '';
         var data = params.get('d') || '';
+
+        // &t=秒数 is the unlock window after first opening; missing/invalid = 120s.
+        var tSeconds = parseFloat(params.get('t'));
+        if (!isFinite(tSeconds) || tSeconds <= 0) tSeconds = DEFAULT_SECONDS;
+        if (tSeconds < 1) tSeconds = 1;
+        if (tSeconds > 30 * 24 * 3600) tSeconds = 30 * 24 * 3600;
+        var windowMs = Math.round(tSeconds * 1000);
+
         var storeKey = id ? 'tonghua:' + id : '';
         var record = null;
         var deadline = 0;
@@ -205,10 +259,16 @@
         if (valid) {
           record = readRecord();
           if (!record || typeof record.t !== 'number') {
-            record = { t: Date.now(), used: false };
+            // First opening of this id: remember when, and the window from
+            // this link. Later openings reuse the stored window, so editing
+            // &t= in the link cannot stretch the time.
+            record = { t: Date.now(), w: windowMs, used: false };
             writeRecord();
           }
-          deadline = record.t + TOTAL_MS;
+          var storedWindow = (typeof record.w === 'number' && record.w > 0)
+            ? record.w
+            : windowMs;
+          deadline = record.t + storedWindow;
           if (record.used) valid = false;
         }
 
@@ -219,8 +279,31 @@
           }
         }
 
+        function stopBurnTimer() {
+          if (burnTimer !== null) {
+            clearInterval(burnTimer);
+            burnTimer = null;
+          }
+        }
+
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+        function formatRemaining(remainingMs) {
+          var seconds = Math.ceil(remainingMs / 1000);
+          var hours = Math.floor(seconds / 3600);
+          var minutes = Math.floor((seconds % 3600) / 60);
+          var rest = seconds % 60;
+          if (hours > 0) {
+            countdown.classList.add('hours');
+            return hours + ':' + pad(minutes) + ':' + pad(rest);
+          }
+          countdown.classList.remove('hours');
+          return pad(minutes) + ':' + pad(rest);
+        }
+
         function expire() {
           countdown.textContent = '00:00';
+          countdown.classList.remove('hours');
           countdown.classList.add('expired');
           unlock.disabled = true;
           stopTimer();
@@ -233,14 +316,11 @@
           }
           var remaining = deadline - Date.now();
           if (remaining <= 0) {
+            valid = false;
             expire();
             return;
           }
-          var seconds = Math.ceil(remaining / 1000);
-          var minutes = Math.floor(seconds / 60);
-          var rest = seconds % 60;
-          countdown.textContent =
-            (minutes < 10 ? '0' : '') + minutes + ':' + (rest < 10 ? '0' : '') + rest;
+          countdown.textContent = formatRemaining(remaining);
         }
 
         function decodeContent() {
@@ -252,6 +332,29 @@
             bytes[i] = binary.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length);
           }
           return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        // Burn: wipe the content and lock the page dead after 3 seconds.
+        function burn() {
+          stopBurnTimer();
+          result.textContent = '';
+          data = '';
+          document.body.classList.remove('unlocked');
+          valid = false;
+          expire();
+          try {
+            history.replaceState(null, '', location.pathname + location.search);
+          } catch (e) {}
+        }
+
+        function renderBurn() {
+          var remaining = burnDeadline - Date.now();
+          if (remaining <= 0) {
+            burn();
+            return;
+          }
+          burnBar.style.transform = 'scaleX(' + (remaining / BURN_MS) + ')';
+          burnText.textContent = '阅后即焚 · ' + Math.ceil(remaining / 1000) + 's';
         }
 
         unlock.addEventListener('click', function () {
@@ -272,9 +375,19 @@
           writeRecord();
           stopTimer();
           result.textContent = text;
-          if (text.length > 120) result.classList.add('xlong');
-          else if (text.length > 24) result.classList.add('long');
+          text = '';
+          if (result.textContent.length > 120) result.classList.add('xlong');
+          else if (result.textContent.length > 24) result.classList.add('long');
           document.body.classList.add('unlocked');
+          burnDeadline = Date.now() + BURN_MS;
+          renderBurn();
+          burnTimer = setInterval(renderBurn, 50);
+        });
+
+        // Wall-clock check when returning to the tab, so the content is
+        // already gone if the 3 seconds passed while it was hidden.
+        document.addEventListener('visibilitychange', function () {
+          if (!document.hidden && done && burnDeadline) renderBurn();
         });
 
         render();
