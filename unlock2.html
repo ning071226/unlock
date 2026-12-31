@@ -122,12 +122,28 @@
 
       #result {
         display: none;
-        font-size: clamp(52px, 16vw, 104px);
-        line-height: 1.15;
+        max-width: min(720px, 92vw);
+        max-height: 86dvh;
+        overflow-y: auto;
+        font-size: clamp(44px, 13vw, 88px);
+        line-height: 1.25;
         font-weight: 700;
-        letter-spacing: .08em;
+        letter-spacing: .04em;
         text-shadow: 0 8px 44px rgba(0,0,0,.35);
-        user-select: none;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      #result.long {
+        font-size: clamp(26px, 7vw, 44px);
+        line-height: 1.5;
+        font-weight: 600;
+      }
+      #result.xlong {
+        font-size: clamp(19px, 5vw, 30px);
+        line-height: 1.65;
+        font-weight: 550;
+        text-align: left;
       }
       body.unlocked #countdown,
       body.unlocked #unlock { display: none; }
@@ -151,27 +167,73 @@
     <main>
       <div id="countdown" role="timer" aria-label="倒计时">02:00</div>
       <button id="unlock" type="button">解锁</button>
-      <div id="result">啦啦啦</div>
+      <div id="result"></div>
     </main>
     <script>
       (function () {
         var TOTAL_MS = 2 * 60 * 1000;
-        var deadline = Date.now() + TOTAL_MS;
+        var KEY = 'tonghua-2026';
         var countdown = document.getElementById('countdown');
         var unlock = document.getElementById('unlock');
+        var result = document.getElementById('result');
         var timer = null;
         var done = false;
 
+        var params = new URLSearchParams(location.hash.replace(/^#/, ''));
+        var id = params.get('id') || '';
+        var data = params.get('d') || '';
+        var storeKey = id ? 'tonghua:' + id : '';
+        var record = null;
+        var deadline = 0;
+        var valid = !!(id && data);
+
+        function readRecord() {
+          try {
+            var raw = localStorage.getItem(storeKey);
+            return raw ? JSON.parse(raw) : null;
+          } catch (e) {
+            return null;
+          }
+        }
+
+        function writeRecord() {
+          try {
+            localStorage.setItem(storeKey, JSON.stringify(record));
+          } catch (e) {}
+        }
+
+        if (valid) {
+          record = readRecord();
+          if (!record || typeof record.t !== 'number') {
+            record = { t: Date.now(), used: false };
+            writeRecord();
+          }
+          deadline = record.t + TOTAL_MS;
+          if (record.used) valid = false;
+        }
+
+        function stopTimer() {
+          if (timer !== null) {
+            clearInterval(timer);
+            timer = null;
+          }
+        }
+
+        function expire() {
+          countdown.textContent = '00:00';
+          countdown.classList.add('expired');
+          unlock.disabled = true;
+          stopTimer();
+        }
+
         function render() {
+          if (!valid) {
+            expire();
+            return;
+          }
           var remaining = deadline - Date.now();
           if (remaining <= 0) {
-            countdown.textContent = '00:00';
-            countdown.classList.add('expired');
-            unlock.disabled = true;
-            if (timer !== null) {
-              clearInterval(timer);
-              timer = null;
-            }
+            expire();
             return;
           }
           var seconds = Math.ceil(remaining / 1000);
@@ -181,21 +243,42 @@
             (minutes < 10 ? '0' : '') + minutes + ':' + (rest < 10 ? '0' : '') + rest;
         }
 
+        function decodeContent() {
+          var b64 = data.replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          var binary = atob(b64);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i) ^ KEY.charCodeAt(i % KEY.length);
+          }
+          return new TextDecoder('utf-8').decode(bytes);
+        }
+
         unlock.addEventListener('click', function () {
-          if (done || Date.now() >= deadline) {
+          if (done || !valid || Date.now() >= deadline) {
             render();
             return;
           }
-          done = true;
-          if (timer !== null) {
-            clearInterval(timer);
-            timer = null;
+          var text;
+          try {
+            text = decodeContent();
+          } catch (e) {
+            valid = false;
+            expire();
+            return;
           }
+          done = true;
+          record.used = true;
+          writeRecord();
+          stopTimer();
+          result.textContent = text;
+          if (text.length > 120) result.classList.add('xlong');
+          else if (text.length > 24) result.classList.add('long');
           document.body.classList.add('unlocked');
         });
 
         render();
-        timer = setInterval(render, 100);
+        if (valid && Date.now() < deadline) timer = setInterval(render, 100);
       })();
     </script>
   </body>
