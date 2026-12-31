@@ -213,7 +213,7 @@
     <script>
       (function () {
         var DEFAULT_SECONDS = 120;
-        var BURN_MS = 3 * 1000;
+        var DEFAULT_BURN_SECONDS = 3;
         var countdown = document.getElementById('countdown');
         var unlock = document.getElementById('unlock');
         var result = document.getElementById('result');
@@ -225,7 +225,7 @@
         var done = false;
         var unlocking = false;
 
-        // Link tail: #id=…&d=…&k=…&t=…
+        // Link tail: #id=…&d=…&k=…&t=…&b=…
         // k = base64url 32-byte AES key (fresh per link, never in this page);
         // d = base64url(12-byte IV + AES-GCM ciphertext).
         var params = new URLSearchParams(location.hash.replace(/^#/, ''));
@@ -239,6 +239,15 @@
         if (tSeconds < 1) tSeconds = 1;
         if (tSeconds > 30 * 24 * 3600) tSeconds = 30 * 24 * 3600;
         var windowMs = Math.round(tSeconds * 1000);
+
+        // &b=秒数 is how long the content stays visible after unlocking
+        // before it burns; missing/invalid = 3s.
+        var bSeconds = parseFloat(params.get('b'));
+        if (!isFinite(bSeconds) || bSeconds <= 0) bSeconds = DEFAULT_BURN_SECONDS;
+        if (bSeconds < 1) bSeconds = 1;
+        if (bSeconds > 30 * 24 * 3600) bSeconds = 30 * 24 * 3600;
+        var burnMs = Math.round(bSeconds * 1000);
+        burnText.textContent = '阅后即焚 · ' + Math.ceil(burnMs / 1000) + 's';
 
         var storeKey = id ? 'tonghua:' + id : '';
         var record = null;
@@ -361,7 +370,7 @@
           });
         }
 
-        // Burn: wipe the content and lock the page dead after 3 seconds.
+        // Burn: wipe the content and lock the page dead after &b= seconds.
         function burn() {
           stopBurnTimer();
           result.textContent = '';
@@ -381,7 +390,7 @@
             burn();
             return;
           }
-          burnBar.style.transform = 'scaleX(' + (remaining / BURN_MS) + ')';
+          burnBar.style.transform = 'scaleX(' + (remaining / burnMs) + ')';
           burnText.textContent = '阅后即焚 · ' + Math.ceil(remaining / 1000) + 's';
         }
 
@@ -416,7 +425,7 @@
             if (result.textContent.length > 120) result.classList.add('xlong');
             else if (result.textContent.length > 24) result.classList.add('long');
             document.body.classList.add('unlocked');
-            burnDeadline = Date.now() + BURN_MS;
+            burnDeadline = Date.now() + burnMs;
             renderBurn();
             burnTimer = setInterval(renderBurn, 50);
           }).catch(function () {
@@ -429,7 +438,7 @@
         });
 
         // Wall-clock check when returning to the tab, so the content is
-        // already gone if the 3 seconds passed while it was hidden.
+        // already gone if the burn time passed while it was hidden.
         document.addEventListener('visibilitychange', function () {
           if (!document.hidden && done && burnDeadline) renderBurn();
         });

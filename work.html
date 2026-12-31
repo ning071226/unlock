@@ -151,7 +151,7 @@
         color: var(--muted);
       }
       .custom-row.show { display: flex; }
-      #customSeconds {
+      .custom-input {
         width: 118px;
         padding: 11px 12px;
         border-radius: 12px;
@@ -166,14 +166,14 @@
         -moz-appearance: textfield;
         appearance: textfield;
       }
-      #customSeconds::-webkit-outer-spin-button,
-      #customSeconds::-webkit-inner-spin-button {
+      .custom-input::-webkit-outer-spin-button,
+      .custom-input::-webkit-inner-spin-button {
         -webkit-appearance: none;
         margin: 0;
       }
-      #customSeconds::placeholder { color: var(--muted); font-weight: 400; font-size: 14px; }
-      #customSeconds:focus { border-color: var(--accent); }
-      #customSeconds.invalid {
+      .custom-input::placeholder { color: var(--muted); font-weight: 400; font-size: 14px; }
+      .custom-input:focus { border-color: var(--accent); }
+      .custom-input.invalid {
         border-color: rgba(244, 114, 182, 0.85);
         box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.22);
       }
@@ -186,6 +186,10 @@
         text-align: center;
       }
       .burn-note strong { color: #f9a8d4; font-weight: 650; }
+      .burn-btn[aria-pressed="true"] {
+        background: linear-gradient(120deg, #ffd6ec, #f9a8d4 45%, #c4b5fd);
+        box-shadow: 0 8px 24px rgba(244, 114, 182, 0.3);
+      }
 
       #publish {
         appearance: none;
@@ -268,7 +272,7 @@
           <span class="time-label">加密时间</span>
           <span class="time-hint">打开后多久内能解锁</span>
         </div>
-        <div class="time-options" role="group" aria-label="选择加密时间">
+        <div class="time-options" id="windowOptions" role="group" aria-label="选择加密时间">
           <button class="time-btn" type="button" data-seconds="3" aria-pressed="false">3s</button>
           <button class="time-btn" type="button" data-seconds="5" aria-pressed="false">5s</button>
           <button class="time-btn" type="button" data-seconds="10" aria-pressed="true">10s</button>
@@ -276,10 +280,28 @@
         </div>
         <div class="custom-row" id="customRow">
           <label for="customSeconds">自定义</label>
-          <input id="customSeconds" type="number" inputmode="numeric" min="1" max="86400" step="1" placeholder="填秒数" aria-label="自定义秒数" />
+          <input class="custom-input" id="customSeconds" type="number" inputmode="numeric" min="1" max="86400" step="1" placeholder="填秒数" aria-label="自定义加密秒数" />
           <span>秒</span>
         </div>
-        <p class="burn-note">阅后即焚：解锁后 <strong>3 秒</strong>自动锁死页面，内容消失</p>
+      </section>
+
+      <section class="time-box" aria-label="自毁时间">
+        <div class="time-head">
+          <span class="time-label">自毁时间</span>
+          <span class="time-hint">解锁后多久自动锁死</span>
+        </div>
+        <div class="time-options" id="burnOptions" role="group" aria-label="选择自毁时间">
+          <button class="time-btn burn-btn" type="button" data-seconds="1" aria-pressed="false">1s</button>
+          <button class="time-btn burn-btn" type="button" data-seconds="3" aria-pressed="true">3s</button>
+          <button class="time-btn burn-btn" type="button" data-seconds="30" aria-pressed="false">30s</button>
+          <button class="time-btn burn-btn" type="button" data-custom="1" aria-pressed="false">自定义</button>
+        </div>
+        <div class="custom-row" id="burnCustomRow">
+          <label for="burnCustomSeconds">自定义</label>
+          <input class="custom-input" id="burnCustomSeconds" type="number" inputmode="numeric" min="1" max="86400" step="1" placeholder="填秒数" aria-label="自定义自毁秒数" />
+          <span>秒</span>
+        </div>
+        <p class="burn-note">阅后即焚：解锁后 <strong id="burnText">3 秒</strong>自动锁死页面，内容消失</p>
       </section>
 
       <button id="publish" type="button">我要发布</button>
@@ -294,15 +316,15 @@
 
     <script>
       // Buyer link format:
-      // unlock2.html#id=<随机编号>&d=<AES-GCM 密文>&k=<密钥>&t=<可解锁秒数>
+      // unlock2.html#id=<随机编号>&d=<AES-GCM 密文>&k=<密钥>&t=<可解锁秒数>&b=<自毁秒数>
       // Each link gets a fresh random AES-GCM 256-bit key; the key exists
       // only in the link tail (k), never in any page source.
       //   k = base64url(32-byte raw key)
       //   d = base64url(12-byte IV || AES-GCM ciphertext incl. auth tag)
       // Buyer page imports k, decrypts d with the IV prefix, records id +
       // first-open time in localStorage, allows one unlock within t
-      // seconds of first opening, then burns: 3 seconds after unlocking
-      // it locks the page.
+      // seconds of first opening, then burns: b seconds after unlocking
+      // it locks the page (default 3 when b is absent).
       var BUYER_LINK = "https://ning071226.github.io/unlock/unlock2.html";
 
       var contentInput = document.getElementById("content");
@@ -312,12 +334,19 @@
       var copyBtn = document.getElementById("copy");
       var copyTimer = null;
 
-      var timeBtns = document.querySelectorAll(".time-btn");
+      var timeBtns = document.querySelectorAll("#windowOptions .time-btn");
       var customRow = document.getElementById("customRow");
       var customInput = document.getElementById("customSeconds");
       var windowText = document.getElementById("windowText");
       var selectedSeconds = 10;
       var isCustom = false;
+
+      var burnBtns = document.querySelectorAll("#burnOptions .time-btn");
+      var burnCustomRow = document.getElementById("burnCustomRow");
+      var burnCustomInput = document.getElementById("burnCustomSeconds");
+      var burnText = document.getElementById("burnText");
+      var burnSelectedSeconds = 3;
+      var burnIsCustom = false;
 
       function randomId() {
         var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -400,6 +429,18 @@
         windowText.textContent = seconds ? seconds + " 秒" : "? 秒";
       }
 
+      function currentBurnSeconds() {
+        if (!burnIsCustom) return burnSelectedSeconds;
+        var value = parseInt(burnCustomInput.value, 10);
+        if (!value || value < 1 || value > 86400) return null;
+        return value;
+      }
+
+      function updateBurnNote() {
+        var seconds = currentBurnSeconds();
+        burnText.textContent = seconds ? seconds + " 秒" : "? 秒";
+      }
+
       for (var b = 0; b < timeBtns.length; b++) {
         timeBtns[b].addEventListener("click", function () {
           for (var k = 0; k < timeBtns.length; k++) {
@@ -422,6 +463,33 @@
         customInput.classList.remove("invalid");
         clearResult();
         updateNote();
+      });
+
+      for (var bb = 0; bb < burnBtns.length; bb++) {
+        burnBtns[bb].addEventListener("click", function () {
+          for (var k = 0; k < burnBtns.length; k++) {
+            burnBtns[k].setAttribute("aria-pressed", "false");
+          }
+          this.setAttribute("aria-pressed", "true");
+          burnIsCustom = this.getAttribute("data-custom") === "1";
+          if (!burnIsCustom) {
+            burnSelectedSeconds = parseInt(
+              this.getAttribute("data-seconds"),
+              10
+            );
+          }
+          burnCustomRow.classList.toggle("show", burnIsCustom);
+          burnCustomInput.classList.remove("invalid");
+          clearResult();
+          updateBurnNote();
+          if (burnIsCustom) burnCustomInput.focus();
+        });
+      }
+
+      burnCustomInput.addEventListener("input", function () {
+        burnCustomInput.classList.remove("invalid");
+        clearResult();
+        updateBurnNote();
       });
 
       contentInput.addEventListener("input", function () {
@@ -451,6 +519,12 @@
           customInput.focus();
           return;
         }
+        var burnSeconds = currentBurnSeconds();
+        if (!burnSeconds) {
+          burnCustomInput.classList.add("invalid");
+          burnCustomInput.focus();
+          return;
+        }
         if (!window.crypto || !crypto.subtle) {
           // AES-GCM needs a secure context; never fall back to weak crypto.
           publishFailed("浏览器不支持强加密");
@@ -463,7 +537,8 @@
             // Content or time changed while encrypting: drop the stale link.
             if (
               contentInput.value !== content ||
-              currentSeconds() !== seconds
+              currentSeconds() !== seconds ||
+              currentBurnSeconds() !== burnSeconds
             ) {
               return;
             }
@@ -472,7 +547,8 @@
               "#id=" + randomId() +
               "&d=" + enc.d +
               "&k=" + enc.k +
-              "&t=" + seconds;
+              "&t=" + seconds +
+              "&b=" + burnSeconds;
             result.classList.add("show");
             copyBtn.textContent = "复制链接";
           })
