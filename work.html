@@ -280,7 +280,7 @@
         </div>
         <div class="custom-row" id="customRow">
           <label for="customSeconds">自定义</label>
-          <input class="custom-input" id="customSeconds" type="number" inputmode="numeric" min="1" max="86400" step="1" placeholder="填秒数" aria-label="自定义加密秒数" />
+          <input class="custom-input" id="customSeconds" type="number" inputmode="decimal" min="0.1" max="86400" step="0.1" placeholder="如 0.5" aria-label="自定义加密秒数，可填小数，最小0.1秒" />
           <span>秒</span>
         </div>
       </section>
@@ -298,7 +298,7 @@
         </div>
         <div class="custom-row" id="burnCustomRow">
           <label for="burnCustomSeconds">自定义</label>
-          <input class="custom-input" id="burnCustomSeconds" type="number" inputmode="numeric" min="1" max="86400" step="1" placeholder="填秒数" aria-label="自定义自毁秒数" />
+          <input class="custom-input" id="burnCustomSeconds" type="number" inputmode="decimal" min="0.1" max="86400" step="0.1" placeholder="如 0.5" aria-label="自定义自毁秒数，可填小数，最小0.1秒" />
           <span>秒</span>
         </div>
         <p class="burn-note">阅后即焚：解锁后 <strong id="burnText">3 秒</strong>自动锁死页面，内容消失</p>
@@ -417,28 +417,38 @@
         linkInput.value = "";
       }
 
+      // Custom times may be decimals, precise to 0.1s (min 0.1, e.g. 0.5).
+      // Values are snapped to the nearest 0.1 so t/b in the link are clean.
+      function parseCustomSeconds(input) {
+        var raw = parseFloat(input.value);
+        if (!isFinite(raw)) return null;
+        var value = Math.round(raw * 10) / 10;
+        if (value < 0.1 || value > 86400) return null;
+        return value;
+      }
+
+      function formatSeconds(seconds) {
+        return String(Math.round(seconds * 10) / 10);
+      }
+
       function currentSeconds() {
         if (!isCustom) return selectedSeconds;
-        var value = parseInt(customInput.value, 10);
-        if (!value || value < 1 || value > 86400) return null;
-        return value;
+        return parseCustomSeconds(customInput);
       }
 
       function updateNote() {
         var seconds = currentSeconds();
-        windowText.textContent = seconds ? seconds + " 秒" : "? 秒";
+        windowText.textContent = seconds ? formatSeconds(seconds) + " 秒" : "? 秒";
       }
 
       function currentBurnSeconds() {
         if (!burnIsCustom) return burnSelectedSeconds;
-        var value = parseInt(burnCustomInput.value, 10);
-        if (!value || value < 1 || value > 86400) return null;
-        return value;
+        return parseCustomSeconds(burnCustomInput);
       }
 
       function updateBurnNote() {
         var seconds = currentBurnSeconds();
-        burnText.textContent = seconds ? seconds + " 秒" : "? 秒";
+        burnText.textContent = seconds ? formatSeconds(seconds) + " 秒" : "? 秒";
       }
 
       for (var b = 0; b < timeBtns.length; b++) {
@@ -462,6 +472,11 @@
       customInput.addEventListener("input", function () {
         customInput.classList.remove("invalid");
         clearResult();
+        updateNote();
+      });
+      customInput.addEventListener("change", function () {
+        var v = parseCustomSeconds(customInput);
+        if (v !== null) customInput.value = formatSeconds(v);
         updateNote();
       });
 
@@ -489,6 +504,11 @@
       burnCustomInput.addEventListener("input", function () {
         burnCustomInput.classList.remove("invalid");
         clearResult();
+        updateBurnNote();
+      });
+      burnCustomInput.addEventListener("change", function () {
+        var v = parseCustomSeconds(burnCustomInput);
+        if (v !== null) burnCustomInput.value = formatSeconds(v);
         updateBurnNote();
       });
 
@@ -547,8 +567,8 @@
               "#id=" + randomId() +
               "&d=" + enc.d +
               "&k=" + enc.k +
-              "&t=" + seconds +
-              "&b=" + burnSeconds;
+              "&t=" + formatSeconds(seconds) +
+              "&b=" + formatSeconds(burnSeconds);
             result.classList.add("show");
             copyBtn.textContent = "复制链接";
           })

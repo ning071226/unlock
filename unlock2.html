@@ -214,6 +214,7 @@
       (function () {
         var DEFAULT_SECONDS = 120;
         var DEFAULT_BURN_SECONDS = 3;
+        var MIN_SECONDS = 0.1;
         var countdown = document.getElementById('countdown');
         var unlock = document.getElementById('unlock');
         var result = document.getElementById('result');
@@ -233,21 +234,28 @@
         var data = params.get('d') || '';
         var keyData = params.get('k') || '';
 
-        // &t=秒数 is the unlock window after first opening; missing/invalid = 120s.
+        // &t=秒数 is the unlock window after first opening; decimals like
+        // 0.5 are fine, minimum 0.1s; missing/invalid = 120s.
         var tSeconds = parseFloat(params.get('t'));
         if (!isFinite(tSeconds) || tSeconds <= 0) tSeconds = DEFAULT_SECONDS;
-        if (tSeconds < 1) tSeconds = 1;
+        if (tSeconds < MIN_SECONDS) tSeconds = MIN_SECONDS;
         if (tSeconds > 30 * 24 * 3600) tSeconds = 30 * 24 * 3600;
         var windowMs = Math.round(tSeconds * 1000);
 
         // &b=秒数 is how long the content stays visible after unlocking
-        // before it burns; missing/invalid = 3s.
+        // before it burns; decimals like 0.5 are fine, minimum 0.1s;
+        // missing/invalid = 3s.
         var bSeconds = parseFloat(params.get('b'));
         if (!isFinite(bSeconds) || bSeconds <= 0) bSeconds = DEFAULT_BURN_SECONDS;
-        if (bSeconds < 1) bSeconds = 1;
+        if (bSeconds < MIN_SECONDS) bSeconds = MIN_SECONDS;
         if (bSeconds > 30 * 24 * 3600) bSeconds = 30 * 24 * 3600;
         var burnMs = Math.round(bSeconds * 1000);
-        burnText.textContent = '阅后即焚 · ' + Math.ceil(burnMs / 1000) + 's';
+        // Fractional burn times read in tenths (0.5s), whole seconds as before.
+        function formatBurnSeconds(ms) {
+          if (burnMs % 1000 === 0) return String(Math.ceil(ms / 1000));
+          return (Math.ceil(ms / 100) / 10).toFixed(1);
+        }
+        burnText.textContent = '阅后即焚 · ' + formatBurnSeconds(burnMs) + 's';
 
         var storeKey = id ? 'tonghua:' + id : '';
         var record = null;
@@ -391,7 +399,7 @@
             return;
           }
           burnBar.style.transform = 'scaleX(' + (remaining / burnMs) + ')';
-          burnText.textContent = '阅后即焚 · ' + Math.ceil(remaining / 1000) + 's';
+          burnText.textContent = '阅后即焚 · ' + formatBurnSeconds(remaining) + 's';
         }
 
         unlock.addEventListener('click', function () {
@@ -424,10 +432,11 @@
             text = '';
             if (result.textContent.length > 120) result.classList.add('xlong');
             else if (result.textContent.length > 24) result.classList.add('long');
+            if (burnMs < 450) result.style.animation = 'none';
             document.body.classList.add('unlocked');
             burnDeadline = Date.now() + burnMs;
             renderBurn();
-            burnTimer = setInterval(renderBurn, 50);
+            burnTimer = setInterval(renderBurn, 16);
           }).catch(function () {
             // Wrong/tampered key or ciphertext: lock dead, show nothing.
             data = '';
@@ -444,7 +453,7 @@
         });
 
         render();
-        if (valid && Date.now() < deadline) timer = setInterval(render, 100);
+        if (valid && Date.now() < deadline) timer = setInterval(render, 20);
       })();
     </script>
   </body>
