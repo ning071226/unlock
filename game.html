@@ -136,6 +136,30 @@ body.tremor #app{animation:tremor 2.6s ease-in-out infinite}
 .tutorial-cta .tut-cta-sub{display:block;color:var(--dim);font-size:12.5px;line-height:1.55;margin-top:3px}
 .tutorial-cta .tut-cta-arrow{margin-left:auto;flex:none;color:var(--gold);font-size:25px;font-weight:900}
 
+/* ---------- 人机对战 ---------- */
+.ai-card{border-color:rgba(183,139,240,.5);background:linear-gradient(180deg,rgba(26,17,40,.94),rgba(10,10,18,.96))}
+.ai-card h2{color:var(--violet)}
+.ai-desc{color:var(--dim);font-size:13.5px;line-height:1.9;margin:0 0 16px}
+.ai-desc b{color:var(--ink)}
+.ai-desc .ai-name{color:var(--violet);font-weight:900}
+.ai-start{width:100%;min-height:58px;margin-top:16px;font-size:17px;font-weight:900;letter-spacing:.2em;text-indent:.2em;color:#fff;
+  background:linear-gradient(180deg,#5b3486,#331a52);border:1px solid var(--violet);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  transition:transform .15s,box-shadow .2s}
+.ai-start:hover{transform:translateY(-1px);box-shadow:0 8px 28px rgba(183,139,240,.35)}
+.ai-start small{display:block;font-size:11.5px;font-weight:400;letter-spacing:.06em;text-indent:0;color:rgba(255,255,255,.72);margin-top:4px}
+.ai-foe-box{border:1px solid rgba(183,139,240,.45);background:rgba(0,0,0,.35);min-height:50px;
+  display:flex;align-items:center;justify-content:center;gap:10px;font-weight:900;letter-spacing:.14em;color:var(--violet)}
+.ai-foe-box .ai-tag{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:#140a20;background:var(--violet);padding:3px 7px}
+.sound-note{text-align:center;color:var(--faint);font-size:12.5px;line-height:1.9;margin-top:18px}
+.sound-note b{color:var(--dim)}
+.ai-thinking-dots{display:inline-block;min-width:34px;text-align:left;color:var(--violet)}
+.ai-thinking-dots i{font-style:normal;animation:aiDot 1.2s infinite;opacity:.15}
+.ai-thinking-dots i:nth-child(2){animation-delay:.2s}
+.ai-thinking-dots i:nth-child(3){animation-delay:.4s}
+@keyframes aiDot{0%,55%,100%{opacity:.15}25%{opacity:1}}
+.player.ai-active{border-color:var(--violet)!important;box-shadow:0 0 0 1px rgba(183,139,240,.55),0 0 38px rgba(183,139,240,.28)!important}
+
 /* ---------- 好友对战（直连房间） ---------- */
 .online-card{border-color:rgba(94,200,232,.45);background:linear-gradient(180deg,rgba(13,26,34,.94),rgba(9,13,17,.96))}
 .online-card h2{color:var(--blue)}
@@ -614,7 +638,7 @@ button.slot:not(:disabled):hover{transform:translateY(-3px)}
   <h1>DEAD SIGNAL<span class="cn">深 渊 回 响</span></h1>
   <p class="sub">两名玩家被困在废弃的地下广播站。<br>机器仍在播报——有些信号安全，有些信号致命。<br>活到最后的人，才能关掉它。</p>
   <button class="big-btn" id="introBtn" type="button">接 入 频 率</button>
-  <div class="hint">本地双人完全离线 · 好友对战需联网直连</div>
+  <div class="hint">点一下开启声音 · 人机 / 本地双人完全离线 · 好友对战需联网直连</div>
 </div>
 
 <div id="app">
@@ -624,6 +648,7 @@ button.slot:not(:disabled):hover{transform:translateY(-3px)}
     <div class="top-actions">
       <button class="tbtn" id="musicBtn" type="button" aria-pressed="true" title="背景音乐开关">音乐</button>
       <button class="tbtn" id="sfxBtn" type="button" aria-pressed="true" title="音效开关">音效</button>
+      <button class="tbtn" id="vibeBtn" type="button" aria-pressed="true" title="震动开关（安卓可用，iPhone 浏览器不支持网页震动）">震动</button>
       <button class="tbtn" id="helpBtn" type="button">规则</button>
       <button class="tbtn" id="menuBtn" type="button" hidden>主菜单</button>
     </div>
@@ -640,7 +665,7 @@ button.slot:not(:disabled):hover{transform:translateY(-3px)}
       <span class="c-safe">● 安全信号 · 无伤害</span>
       <span class="c-danger">● 危险信号 · 20 伤害</span>
       <span class="c-chaos">● 混乱信号 · 随机事件</span>
-      <span>12 种道具</span><span>本地双人</span><span>好友直连对战</span>
+      <span>12 种道具</span><span>人机对战</span><span>本地双人</span><span>好友直连对战</span>
     </div>
 
     <button class="tutorial-cta" id="tutorialBtn" type="button">
@@ -691,6 +716,24 @@ button.slot:not(:disabled):hover{transform:translateY(-3px)}
       </div>
     </div>
 
+    <div class="menu-card ai-card" id="aiCard">
+      <h2>人 机 对 战 · 离 线 可 玩</h2>
+      <p class="ai-desc">对手是广播站里的<span class="ai-name">「广播员」</span>。它会按剩余信号算概率、会用道具、
+      会抓斩杀，<b>一直按最优打法出招，不放水</b>；但它不偷看信号顺序，也不偷看你的背包，
+      只用你也能看到的信息。模式用上面选好的那一种。</p>
+      <div class="online-grid">
+        <div class="online-field">
+          <label for="aiPlayerName">你的昵称</label>
+          <input id="aiPlayerName" type="text" maxlength="8" value="守夜人" autocomplete="off">
+        </div>
+        <div class="online-field">
+          <label>AI 对手</label>
+          <div class="ai-foe-box">广播员<span class="ai-tag">AI</span></div>
+        </div>
+      </div>
+      <button class="ai-start" id="aiStartBtn" type="button">开 始 人 机 对 战<small>不用联网 · 广播员先手还是你先手，抽签决定</small></button>
+    </div>
+
     <div class="menu-card online-card" id="onlineCard">
       <h2>好 友 对 战 · 直 连 房 间（需 联 网）</h2>
       <div id="inviteBanner" role="status"></div>
@@ -719,6 +762,8 @@ button.slot:not(:disabled):hover{transform:translateY(-3px)}
       <button class="big-btn" id="startBtn" type="button" style="animation:none">本 地 双 人 开 始</button>
       <button class="ghost-btn" id="menuHelpBtn" type="button">玩 法 规 则</button>
     </div>
+    <p class="sound-note"><b>声音：</b>点一下页面任意按钮就会开启，音乐和音效在右上角分开开关。<br>
+    <b>震动：</b>安卓浏览器可用；iPhone 浏览器不支持网页震动，开了也不会震，游戏照常玩。</p>
   </section>
 
   <!-- ======== GAME ======== -->
@@ -889,7 +934,20 @@ const NET = {
   broadcastTimer:null, connectTimer:null, iceTimer:null, prevHp:null, prevTurn:null
 };
 function isOnline(){ return NET.role!==null; }
-function myTurn(){ return !isOnline() || (G && G.current===NET.myIdx); }
+function isVsAI(){ return !!(G&&G.vsAI); }
+function myTurn(){
+  if(isVsAI()) return G.current===0;
+  return !isOnline() || (G && G.current===NET.myIdx);
+}
+/* AI 的记忆：只存它自己窥视/透视得到的信息 + 对手是否窥视过（公开日志可见） */
+const AI_MEM={knownNext:null,knownFoeItems:null,foeKnowsNext:false};
+let aiRunning=false, gameSeq=0;
+function aiMemForgetFoeItem(id){
+  if(!AI_MEM.knownFoeItems) return;
+  let i=AI_MEM.knownFoeItems.indexOf(id);
+  if(i<0) i=AI_MEM.knownFoeItems.indexOf(null);
+  if(i>=0) AI_MEM.knownFoeItems.splice(i,1);
+}
 function newPlayer(name, maxHp){
   return { name, hp:maxHp, maxHp, items:[], shield:false, reflect:false, skipNext:false,
            extra:0, risk:0, fakeUsed:false, desperateUsed:false,
@@ -897,44 +955,291 @@ function newPlayer(name, maxHp){
 }
 function dangerDamage(){ return Math.min(50, 20 + Math.max(0, G.batch-3)*5); }
 
-/* ---------------- 音频（Web Audio 合成，无外部素材） ---------------- */
+/* ---------------- 震动反馈 ----------------
+   安卓浏览器 / APK WebView 支持 navigator.vibrate；iPhone Safari 不支持，
+   能力检测后直接跳过，不假装有效。只在用户交互后触发。 */
+const Vibe = {
+  on:true, armed:false, lastHitAt:0, lastHitStrength:0,
+  supported: typeof navigator!=="undefined" && typeof navigator.vibrate==="function",
+  fire(pattern){
+    if(!this.on||!this.supported||!this.armed) return;
+    if(document.visibilityState&&document.visibilityState!=="visible") return;
+    try{ navigator.vibrate(pattern); }catch(e){}
+  },
+  hit(strength){ /* strength 1 轻 / 2 中 / 3 重；短时间内多次受击只震最重的一次 */
+    const now=Date.now();
+    if(now-this.lastHitAt<280&&strength<=this.lastHitStrength) return;
+    this.lastHitAt=now; this.lastHitStrength=strength;
+    this.fire(strength>=3?[90,40,150]:strength===2?[65,30,95]:[38]);
+  },
+  heal(){ this.fire(24); },
+  item(){ this.fire(30); },
+  turn(){ this.fire(18); },
+  heartbeat(){ this.fire(12); },
+  result(win){ this.fire(win?[80,60,80,60,230]:[230,90,230]); }
+};
+
+/* ---------------- 音频（Web Audio 原创合成，无外部素材） ----------------
+   背景音乐：地下广播站氛围——低频嗡鸣 + 隔墙闷鼓/心跳低鼓 + 稀疏不安
+   单音（带回声）+ 偶发广播杂音与远处金属声。主菜单稀疏低沉，对局中
+   随信号组推进与低血量逐渐加密加重；危险命中瞬间音乐短暂压低再回来；
+   结算收尾。音乐/音效独立开关，切后台停、恢复不叠加。 */
 const AudioSys = {
-  ctx:null, musicGain:null, sfxGain:null, musicOn:true, sfxOn:true,
-  droneNodes:[], heartTimer:null, beepTimer:null,
+  ctx:null, musicGain:null, sfxGain:null, echoSend:null,
+  musicOn:true, sfxOn:true, scene:"menu",
+  droneNodes:[], heartTimer:null, pulseCount:0,
+  bgmTimer:null, nextStepTime:0, stepCount:0, nextStaticAt:0, nextMetalAt:0,
+  duckUntil:0, visibilityBound:false,
   init(){
-    if(this.ctx) { if(this.ctx.state==="suspended") this.ctx.resume(); return; }
+    if(this.ctx){
+      if(this.ctx.state==="suspended"&&document.visibilityState==="visible") this.ctx.resume();
+      this.startBgm();
+      return;
+    }
     const AC = window.AudioContext || window.webkitAudioContext;
     if(!AC) return;
     this.ctx = new AC();
     const comp = this.ctx.createDynamicsCompressor();
+    comp.threshold.value=-18; comp.ratio.value=6;
     comp.connect(this.ctx.destination);
-    this.musicGain = this.ctx.createGain(); this.musicGain.gain.value = this.musicOn?0.5:0; this.musicGain.connect(comp);
-    this.sfxGain = this.ctx.createGain(); this.sfxGain.gain.value = this.sfxOn?0.9:0; this.sfxGain.connect(comp);
+    this.musicGain = this.ctx.createGain();
+    this.musicGain.gain.value = this.musicOn?0.42:0;
+    this.musicGain.connect(comp);
+    this.sfxGain = this.ctx.createGain();
+    this.sfxGain.gain.value = this.sfxOn?0.9:0;
+    this.sfxGain.connect(comp);
+    /* 回声：让稀疏单音像在地下空间里荡开 */
+    const delay=this.ctx.createDelay(1); delay.delayTime.value=0.38;
+    const fb=this.ctx.createGain(); fb.gain.value=0.34;
+    const fbFilter=this.ctx.createBiquadFilter(); fbFilter.type="lowpass"; fbFilter.frequency.value=1300;
+    const wet=this.ctx.createGain(); wet.gain.value=0.5;
+    delay.connect(fbFilter); fbFilter.connect(fb); fb.connect(delay);
+    delay.connect(wet); wet.connect(this.musicGain);
+    this.echoSend=delay;
     this.startDrone();
+    this.startBgm();
+    if(!this.visibilityBound){
+      this.visibilityBound=true;
+      document.addEventListener("visibilitychange",()=>{
+        if(document.visibilityState==="hidden"){
+          this.stopBgm(); this.stopHeartbeat();
+          if(this.ctx&&this.ctx.state==="running") this.ctx.suspend();
+        }else{
+          if(this.ctx&&this.ctx.state==="suspended") this.ctx.resume();
+          this.startBgm(); this.updateHeartbeat();
+        }
+      });
+    }
   },
   startDrone(){
+    if(this.droneNodes.length) return;
     const ctx=this.ctx, t=ctx.currentTime;
-    // 地下室低频嗡鸣：两个微失谐的低音 + 缓慢呼吸的滤波
-    const filter = ctx.createBiquadFilter(); filter.type="lowpass"; filter.frequency.value=220; filter.Q.value=2;
+    /* 地下室低频嗡鸣：微失谐低音 + 缓慢呼吸的滤波，音量随场景由调度器调制 */
+    const filter = ctx.createBiquadFilter(); filter.type="lowpass"; filter.frequency.value=190; filter.Q.value=2.4;
     const g = ctx.createGain(); g.gain.value=0.0;
-    g.gain.linearRampToValueAtTime(0.16, t+3);
+    g.gain.linearRampToValueAtTime(0.13, t+3.5);
     filter.connect(g); g.connect(this.musicGain);
-    [46,46.7,92.5].forEach((f,i)=>{
-      const o=ctx.createOscillator(); o.type=i<2?"sine":"triangle"; o.frequency.value=f;
-      const og=ctx.createGain(); og.gain.value=i<2?0.5:0.12;
+    this.droneGain=g; this.droneFilter=filter;
+    [[36.71,"sine",0.55],[55,"sine",0.34],[73.42,"triangle",0.13],[110.4,"sine",0.05]].forEach(([f,type,vol])=>{
+      const o=ctx.createOscillator(); o.type=type; o.frequency.value=f;
+      const og=ctx.createGain(); og.gain.value=vol;
       o.connect(og); og.connect(filter); o.start();
       this.droneNodes.push(o);
     });
-    const lfo=ctx.createOscillator(); lfo.frequency.value=0.07;
-    const lfoG=ctx.createGain(); lfoG.gain.value=90;
+    const lfo=ctx.createOscillator(); lfo.frequency.value=0.06;
+    const lfoG=ctx.createGain(); lfoG.gain.value=75;
     lfo.connect(lfoG); lfoG.connect(filter.frequency); lfo.start();
-    // 远处偶尔的广播电台提示音
-    const beep=()=>{
-      if(!this.ctx) return;
-      if(this.musicOn && Math.random()<0.75) this.tone(pick([880,1046,1318,659]),0.14,"sine",0.035,this.musicGain);
-      this.beepTimer=setTimeout(beep, rand(7000,16000));
+    this.droneNodes.push(lfo);
+  },
+  intensity(){
+    if(this.scene==="menu") return 0.22;
+    if(this.scene==="result-win"||this.scene==="result-lose") return 0.14;
+    let v=0.52;
+    if(typeof G!=="undefined"&&G&&!G.over){
+      v+=Math.min(0.24,(G.batch-1)*0.045);
+      const low=Math.min(G.players[0].hp,G.players[1].hp);
+      if(low<35) v+=0.16;
+      if(low<20) v+=0.2;
+      if(G.queue.length){
+        const danger=G.queue.filter(s=>s==="danger").length;
+        v+=danger/G.queue.length*0.1;
+      }
+    }
+    return Math.min(1,v);
+  },
+  setScene(scene){
+    this.scene=scene;
+    if(this.droneGain&&this.ctx){
+      const target=scene==="menu"?0.1:(scene.indexOf("result")===0?0.07:0.15);
+      this.droneGain.gain.linearRampToValueAtTime(target,this.ctx.currentTime+1.2);
+    }
+  },
+  startBgm(){
+    if(!this.ctx||this.bgmTimer||!this.musicOn) return;
+    if(document.visibilityState&&document.visibilityState!=="visible") return;
+    this.nextStepTime=Math.max(this.nextStepTime,this.ctx.currentTime+0.08);
+    if(!this.nextStaticAt) this.nextStaticAt=this.ctx.currentTime+6;
+    if(!this.nextMetalAt) this.nextMetalAt=this.ctx.currentTime+11;
+    const tick=()=>{
+      if(!this.ctx||!this.musicOn){ this.bgmTimer=null; return; }
+      const I=this.intensity();
+      const stepDur=this.scene==="menu"?0.58:0.52-I*0.17;
+      while(this.nextStepTime<this.ctx.currentTime+0.55){
+        this.scheduleStep(this.stepCount,this.nextStepTime,I,stepDur);
+        this.stepCount++;
+        this.nextStepTime+=stepDur;
+      }
+      const now=this.ctx.currentTime;
+      if(now>=this.nextStaticAt){
+        this.musicNoise(0.32+Math.random()*0.25,0.028+I*0.035,1700+Math.random()*900,"bandpass");
+        this.nextStaticAt=now+(this.scene==="menu"?11:7)+Math.random()*8;
+      }
+      if(now>=this.nextMetalAt){
+        this.metalClang(0.016+I*0.02);
+        this.nextMetalAt=now+12+Math.random()*13;
+      }
+      this.bgmTimer=setTimeout(tick,190);
     };
-    this.beepTimer=setTimeout(beep, 5000);
+    tick();
+  },
+  stopBgm(){ if(this.bgmTimer){ clearTimeout(this.bgmTimer); this.bgmTimer=null; } },
+  scheduleStep(step,t,I,stepDur){
+    const bar=Math.floor(step/16), s=step%16;
+    const inGame=this.scene==="game";
+    /* 隔墙闷鼓 / 心跳低鼓：越紧张越密 */
+    let drumSteps;
+    if(this.scene==="menu") drumSteps=[0];
+    else if(I<0.62) drumSteps=[0,8];
+    else if(I<0.8) drumSteps=[0,6,8];
+    else drumSteps=[0,3,8,11];
+    if(drumSteps.includes(s)){
+      const accent=(s===0||s===8)?1:0.55;
+      this.drum(t,(0.1+I*0.34)*accent);
+    }
+    /* 低音根音：D 小调走向，隔墙感 */
+    if(s===0||(inGame&&s===8&&I>0.6)){
+      const roots=[36.71,36.71,43.65,32.7];
+      this.bassNote(t,roots[bar%4]*(s===8?2:1),stepDur*3.2,0.05+I*0.1);
+    }
+    /* 稀疏和声垫：每 4 小节换一次，菜单更轻 */
+    if(s===0&&bar%4===0){
+      const chords=[[146.83,174.61,220],[116.54,146.83,174.61],[98,146.83,196],[110,138.59,164.81]];
+      const chord=chords[Math.floor(bar/4)%4];
+      chord.forEach((f,i)=>this.padNote(t+i*0.4,f*(i===2?1.003:0.998),5.2,(this.scene==="menu"?0.011:0.016)+I*0.012));
+    }
+    /* 不安单音：确定性稀疏出现，带回声，偶尔是小二度摩擦音 */
+    const hash=(step*37+11)%41;
+    if(hash===0||(inGame&&I>0.78&&hash===17)){
+      const notes=[587.33,622.25,440,466.16,349.23];
+      const f=notes[Math.floor(step/41)%notes.length];
+      this.eerieNote(t,f,0.02+I*0.035);
+    }
+    /* 结算收尾：胜=上行解决，负=下行熄灭（只在进入结算的第一小节） */
+    if(s===0&&(this.scene==="result-win"||this.scene==="result-lose")&&!this.resultPlayed){
+      this.resultPlayed=true;
+      const seq=this.scene==="result-win"?[293.66,369.99,440,587.33]:[293.66,277.18,220,146.83];
+      seq.forEach((f,i)=>this.padNote(t+i*0.55,f,3.4,0.035));
+    }
+    if(this.scene==="game"||this.scene==="menu") this.resultPlayed=false;
+  },
+  drum(t,vol){
+    const ctx=this.ctx;
+    const o=ctx.createOscillator(), g=ctx.createGain(), f=ctx.createBiquadFilter();
+    o.type="sine";
+    o.frequency.setValueAtTime(74,t);
+    o.frequency.exponentialRampToValueAtTime(36,t+0.2);
+    f.type="lowpass"; f.frequency.value=210;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.26);
+    o.connect(f); f.connect(g); g.connect(this.musicGain);
+    o.start(t); o.stop(t+0.3);
+    /* 鼓皮闷响 */
+    const len=Math.floor(ctx.sampleRate*0.07);
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const nf=ctx.createBiquadFilter(); nf.type="lowpass"; nf.frequency.value=320;
+    const ng=ctx.createGain(); ng.gain.value=vol*0.4;
+    src.connect(nf); nf.connect(ng); ng.connect(this.musicGain);
+    src.start(t);
+  },
+  bassNote(t,freq,dur,vol){
+    const ctx=this.ctx;
+    const o=ctx.createOscillator(), g=ctx.createGain(), f=ctx.createBiquadFilter();
+    o.type="triangle"; o.frequency.value=freq;
+    f.type="lowpass"; f.frequency.value=160;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(f); f.connect(g); g.connect(this.musicGain);
+    o.start(t); o.stop(t+dur+0.05);
+  },
+  padNote(t,freq,dur,vol){
+    const ctx=this.ctx;
+    const o=ctx.createOscillator(), g=ctx.createGain(), f=ctx.createBiquadFilter();
+    o.type="triangle"; o.frequency.value=freq;
+    f.type="lowpass"; f.frequency.value=720;
+    g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(vol,t+0.9);
+    g.gain.setValueAtTime(vol,t+dur-1.4);
+    g.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(f); f.connect(g); g.connect(this.musicGain);
+    if(this.echoSend) g.connect(this.echoSend);
+    o.start(t); o.stop(t+dur+0.05);
+  },
+  eerieNote(t,freq,vol){
+    const ctx=this.ctx;
+    [[freq,1],[freq*2.001,0.32],[freq*2.99,0.1]].forEach(([f,mul])=>{
+      const o=ctx.createOscillator(), g=ctx.createGain();
+      o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(vol*mul,t+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+2.6);
+      o.connect(g); g.connect(this.musicGain);
+      if(this.echoSend) g.connect(this.echoSend);
+      o.start(t); o.stop(t+2.7);
+    });
+  },
+  metalClang(vol){
+    if(!this.ctx||!this.musicOn) return;
+    const t=this.ctx.currentTime;
+    [1244,1866,2489,3317].forEach((f,i)=>{
+      const o=this.ctx.createOscillator(), g=this.ctx.createGain(), fl=this.ctx.createBiquadFilter();
+      o.type="sine"; o.frequency.value=f*(1+(Math.random()-0.5)*0.01);
+      fl.type="lowpass"; fl.frequency.value=2600;
+      g.gain.setValueAtTime(vol/(i+1),t);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+1.8-i*0.25);
+      o.connect(fl); fl.connect(g); g.connect(this.musicGain);
+      if(this.echoSend) g.connect(this.echoSend);
+      o.start(t); o.stop(t+1.9);
+    });
+  },
+  musicNoise(dur,vol,filterFreq,type){
+    if(!this.ctx||!this.musicOn) return;
+    const ctx=this.ctx, t=ctx.currentTime;
+    const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const f=ctx.createBiquadFilter(); f.type=type||"bandpass"; f.frequency.value=filterFreq||1800; f.Q.value=0.8;
+    const g=ctx.createGain(); g.gain.value=vol;
+    src.connect(f); f.connect(g); g.connect(this.musicGain);
+    src.start(t);
+  },
+  duck(){
+    /* 危险命中瞬间音乐压低再回来 */
+    if(!this.ctx||!this.musicGain||!this.musicOn) return;
+    const t=this.ctx.currentTime;
+    if(t<this.duckUntil) return;
+    this.duckUntil=t+0.75;
+    const g=this.musicGain.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(Math.max(g.value,0.42),t);
+    g.linearRampToValueAtTime(0.13,t+0.06);
+    g.linearRampToValueAtTime(0.42,t+0.75);
   },
   tone(freq,dur,type,vol,dest,slideTo,delay){
     if(!this.ctx) return;
@@ -1008,20 +1313,36 @@ const AudioSys = {
   },
   setMusic(on){
     this.musicOn=on;
-    if(this.musicGain) this.musicGain.gain.linearRampToValueAtTime(on?0.5:0,this.ctx.currentTime+0.4);
+    if(this.musicGain&&this.ctx){
+      const g=this.musicGain.gain, t=this.ctx.currentTime;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(g.value,t);
+      g.linearRampToValueAtTime(on?0.42:0,t+0.4);
+    }
+    if(on) this.startBgm(); else this.stopBgm();
+    this.updateHeartbeat();
   },
   setSfx(on){
     this.sfxOn=on;
     if(this.sfxGain) this.sfxGain.gain.value=on?0.9:0;
-    if(!on) this.stopHeartbeat();
+    this.updateHeartbeat();
   },
   updateHeartbeat(){
     this.stopHeartbeat();
-    if(!G || G.over || !this.sfxOn || !this.ctx) return;
-    const lowHp = Math.min(G.players[0].hp, G.players[1].hp);
-    if(lowHp>=20 || lowHp<=0) return;
-    const interval = lowHp<10 ? 620 : 860;
-    const beat=()=>{ this.play("heart"); this.heartTimer=setTimeout(beat,interval); };
+    if(typeof G==="undefined"||!G||G.over) return;
+    if(document.visibilityState&&document.visibilityState!=="visible") return;
+    const lowHp=Math.min(G.players[0].hp,G.players[1].hp);
+    if(lowHp>=20||lowHp<=0) return;
+    const interval=lowHp<10?640:880;
+    this.pulseCount=0;
+    const beat=()=>{
+      if(!G||G.over) return;
+      /* 音乐开着时心跳由 BGM 低鼓承担，避免两套心跳打架；关音乐时用音效心跳 */
+      if(this.sfxOn&&!this.musicOn) this.play("heart");
+      this.pulseCount++;
+      if(this.pulseCount%2===1) Vibe.heartbeat();
+      this.heartTimer=setTimeout(beat,interval);
+    };
     beat();
   },
   stopHeartbeat(){ if(this.heartTimer){ clearTimeout(this.heartTimer); this.heartTimer=null; } }
@@ -1189,8 +1510,9 @@ function statusChips(p){
 function renderPanel(idx){
   const p=G.players[idx], isCurrent=G.current===idx && !G.over;
   const el=$("panel"+idx);
-  el.className="player p"+(idx+1)+(isCurrent?" active":"")+(p.hp<=0?" dead":"")+(p.hp>0&&p.hp<20?" low":"");
-  const isMe = isOnline() ? idx===NET.myIdx : isCurrent;
+  el.className="player p"+(idx+1)+(isCurrent?" active":"")+(p.hp<=0?" dead":"")+(p.hp>0&&p.hp<20?" low":"")
+    +(isVsAI()&&idx===1&&isCurrent?" ai-active":"");
+  const isMe = isVsAI() ? idx===0 : isOnline() ? idx===NET.myIdx : isCurrent;
   let slots="";
   for(let i=0;i<5;i++){
     const id=p.items[i];
@@ -1206,7 +1528,8 @@ function renderPanel(idx){
   el.innerHTML=
     '<div class="turn-tag">行动中</div>'
     +'<div class="p-head"><div class="avatar">'+AVATARS[idx]+'</div>'
-    +'<div><div class="p-name">'+esc(p.name)+(isOnline()?(idx===NET.myIdx?' <span style="color:var(--gold);font-size:12px">（我）</span>':' <span style="color:var(--faint);font-size:12px">（对方）</span>'):"")+'</div><div class="p-role">PLAYER '+(idx+1)+' · '+(idx===0?"冷蓝频道":"猩红频道")+'</div></div></div>'
+    +'<div><div class="p-name">'+esc(p.name)+(isVsAI()?(idx===0?' <span style="color:var(--gold);font-size:12px">（你）</span>':' <span style="color:var(--violet);font-size:12px">（AI）</span>')
+      :isOnline()?(idx===NET.myIdx?' <span style="color:var(--gold);font-size:12px">（我）</span>':' <span style="color:var(--faint);font-size:12px">（对方）</span>'):"")+'</div><div class="p-role">PLAYER '+(idx+1)+' · '+(idx===0?"冷蓝频道":"猩红频道")+'</div></div></div>'
     +'<div class="hp-row"><span class="hp-num">'+Math.max(0,p.hp)+'</span><span class="hp-max">/ '+p.maxHp+'</span><span class="hp-label">生命值 HP</span></div>'
     +'<div class="hp-bar"><div class="hp-fill'+(p.hp<20?" low":"")+'" style="width:'+Math.max(0,p.hp/p.maxHp*100)+'%"></div><div class="hp-segs"></div></div>'
     +'<div class="status-row">'+statusChips(p)+'</div>'
@@ -1218,7 +1541,8 @@ function renderPanel(idx){
     btn.addEventListener("click",()=>{ AudioSys.play("click"); openItemDetail(idx, Number(btn.dataset.itemIdx)); });
   });
   el.querySelectorAll("[data-hidden]").forEach(btn=>{
-    btn.addEventListener("click",()=>{ AudioSys.play("click"); toast("对方背包已被频道遮蔽——用透视芯片才能看穿。"); });
+    btn.addEventListener("click",()=>{ AudioSys.play("click");
+      toast(isVsAI()&&idx===1?"广播员的背包已遮蔽——它也看不到你的。用透视芯片才能看穿。":"对方背包已被频道遮蔽——用透视芯片才能看穿。"); });
   });
 }
 function render(){
@@ -1250,6 +1574,9 @@ function render(){
   if(G.over){
     $("turnPrompt").innerHTML="广播结束";
     $("promptSub").textContent="信号归于寂静。";
+  }else if(isVsAI() && G.current===1){
+    $("turnPrompt").innerHTML='<span class="who2">'+esc(cur.name)+'</span> 正在计算<span class="ai-thinking-dots"><i>.</i><i>.</i><i>.</i></span>';
+    $("promptSub").textContent="它只看公开信息：剩余构成、血量和广播日志，不偷看顺序";
   }else if(isOnline() && G.current!==NET.myIdx){
     $("turnPrompt").innerHTML='等待 <span class="who'+(G.current+1)+'">'+esc(cur.name)+'</span> 行动…';
     $("promptSub").textContent=G.busy?"对方正在操作信号机器":"现在是对方的回合，你的按钮已锁定";
@@ -1263,16 +1590,20 @@ function render(){
     if(cur.hp<20 && !cur.desperateUsed) hints.push("濒死状态：绝境反击已解锁");
     $("promptSub").textContent=hints.join(" · ")||"选择信号目标，或先使用道具布局";
   }
-  const lock=G.busy||G.over||G.queue.length===0||(isOnline()&&G.current!==NET.myIdx);
+  const lock=G.busy||G.over||G.queue.length===0||(isOnline()&&G.current!==NET.myIdx)||(isVsAI()&&G.current===1);
   $("actSelf").disabled=lock;
   $("actFoe").disabled=lock;
   $("actFake").disabled=lock||cur.fakeUsed;
   $("actFake").querySelector(".a-desc").textContent=cur.fakeUsed
     ?"本组信号已用过虚假信号，下一组重置"
     :"消耗行动，伪造一条「截获情报」误导对手 · 每组限一次";
-  const canDesperate=!G.over&&cur.hp>0&&cur.hp<20&&!cur.desperateUsed&&(!isOnline()||G.current===NET.myIdx);
+  const canDesperate=!G.over&&cur.hp>0&&cur.hp<20&&!cur.desperateUsed&&(!isOnline()||G.current===NET.myIdx)&&(!isVsAI()||G.current===0);
   $("actDesperate").hidden=!canDesperate;
   $("actDesperate").disabled=G.busy||(isOnline()&&G.current!==NET.myIdx);
+  if(isVsAI()){
+    const hint=$("itemHint");
+    if(hint) hint.innerHTML='点击<b>自己</b>背包里的道具查看并使用 · 多数道具是<b>额外行动</b>，不结束回合<br>广播员的背包你看不到，它也看不到你的——只有透视芯片能看穿';
+  }
   const anyLow=G.players.some(p=>p.hp>0&&p.hp<20);
   $("dangerVignette").classList.toggle("on", anyLow&&!G.over);
   document.body.classList.toggle("tremor", anyLow&&!G.over);
@@ -1302,6 +1633,7 @@ function gainItem(idx, forcedId, silent){
     return null;
   }
   p.items.push(id);
+  if(isVsAI()&&idx===0&&AI_MEM.knownFoeItems) AI_MEM.knownFoeItems.push(null);
   if(!silent){
     log(pname(idx)+' 获得道具 <span class="gold">'+item.name+'</span>（'+RARITY[item.rarity].name+'）。');
     if(item.rarity==="legendary"||item.rarity==="epic"){ AudioSys.play("rare"); burst(idx,RARITY[item.rarity].color,22); }
@@ -1312,7 +1644,8 @@ function heal(idx, amount, label){
   const p=G.players[idx];
   const real=Math.min(amount, p.maxHp-p.hp);
   p.hp+=real;
-  if(real>0){ floatText(idx,"+"+real,"heal"); burst(idx,"#39d6b5",14); AudioSys.play("heal"); }
+  if(real>0){ floatText(idx,"+"+real,"heal"); burst(idx,"#39d6b5",14); AudioSys.play("heal");
+    if(!isVsAI()||idx===0) Vibe.heal(); }
   if(label) log(pname(idx)+' '+label+'，恢复 <span class="heal">'+real+'</span> 点生命（'+p.hp+'/'+p.maxHp+'）。');
   return real;
 }
@@ -1338,6 +1671,7 @@ function dealDamage(victimIdx, amount, sourceIdx, opts){
     const dollIdx=victim.items.indexOf("doll");
     if(dollIdx>=0){
       victim.items.splice(dollIdx,1);
+      if(isVsAI()&&victimIdx===0) aiMemForgetFoeItem("doll");
       actual=Math.max(0,victim.hp-10);
       victim.hp=10;
       log('<span class="gold">替身人偶</span>替 '+pname(victimIdx)+' 挡下了致命一击，人偶碎裂，'+pname(victimIdx)+' 以 10 点生命存活！');
@@ -1351,6 +1685,12 @@ function dealDamage(victimIdx, amount, sourceIdx, opts){
     victim.hp-=amount;
   }
   if(sourceIdx!==victimIdx) G.players[sourceIdx].stats.damage+=actual;
+  if(actual>=15) AudioSys.duck();
+  if(actual>0){
+    if(isVsAI()) Vibe.hit(victimIdx===0?(actual>=20?3:2):1);
+    else if(isOnline()) Vibe.hit(victimIdx===NET.myIdx?(actual>=20?3:2):1);
+    else Vibe.hit(actual>=20?3:2);
+  }
   const panel=$("panel"+victimIdx);
   panel.classList.remove("hit"); void panel.offsetWidth; panel.classList.add("hit");
   floatText(victimIdx,"-"+actual,"dmg");
@@ -1367,6 +1707,9 @@ function checkGameOver(){
 }
 async function finishGame(){
   const winner=G.winner;
+  const humanWon=isVsAI()?winner===0:isOnline()?winner===NET.myIdx:winner>=0;
+  AudioSys.setScene(winner<0?"result-lose":humanWon?"result-win":"result-lose");
+  Vibe.result(humanWon&&winner>=0);
   $("blackout").style.opacity=1;
   AudioSys.play("static");
   await wait(950);
@@ -1403,6 +1746,7 @@ function buildQueue(){
 async function startBatch(first){
   G.queue=buildQueue();
   G.intel=null; G.reverseNext=false;
+  AI_MEM.knownNext=null; AI_MEM.foeKnowsNext=false;
   G.players.forEach(p=>{ p.fakeUsed=false; });
   G.justGenerated=true;
   render();
@@ -1452,6 +1796,8 @@ async function advanceTurn(keepTurn){
   G.busy=false;
   render();
   AudioSys.updateHeartbeat();
+  if(!G.over&&((isVsAI()&&G.current===0)||(isOnline()&&G.current===NET.myIdx)||!isVsAI()&&!isOnline())) Vibe.turn();
+  scheduleAI();
 }
 
 /* ---------------- 混乱事件 ---------------- */
@@ -1480,11 +1826,13 @@ async function chaosEvent(actorIdx, targetIdx){
     {w:2, run(){ target.shield=true;
       log('<span class="chaos">混乱事件 · 护盾场</span>：'+pname(targetIdx)+' 被一层电磁护盾包围，抵挡下一次伤害。');
       burst(targetIdx,"#5ec8e8",18); AudioSys.play("shield"); }},
-    {w:2, run(){ G.queue=shuffle(G.queue); G.intel=null;
+    {w:2, run(){ G.queue=shuffle(G.queue); G.intel=null; AI_MEM.knownNext=null; AI_MEM.foeKnowsNext=false;
       log('<span class="chaos">混乱事件 · 频率洗牌</span>：剩余信号被全部打乱重排，之前的判断作废。');
       AudioSys.play("shuffle"); scopeExcite=1; }},
     {w:1, run(){ const stolen=other.items.length?other.items.splice(rand(0,other.items.length-1),1)[0]:null;
       if(stolen&&target.items.length<5){ target.items.push(stolen);
+        if(isVsAI()&&targetIdx===1) aiMemForgetFoeItem(stolen);
+        if(isVsAI()&&targetIdx===0&&AI_MEM.knownFoeItems) AI_MEM.knownFoeItems.push(stolen);
         log('<span class="chaos">混乱事件 · 频道劫持</span>：'+pname(targetIdx)+' 从对手背包里劫走了一件道具！'); }
       else log('<span class="chaos">混乱事件 · 频道劫持</span>：信号试图劫持道具，但没有得手。');
       AudioSys.play("fake"); }}
@@ -1524,6 +1872,8 @@ async function riskJudgement(idx){
 async function useSignal(onSelf){
   if(!G||G.busy||G.over||G.queue.length===0) return;
   if(isOnline()&&G.current!==NET.myIdx&&!NET.hostExecuting) return;
+  if(isVsAI()&&G.current===1&&!G.aiActing) return;
+  AI_MEM.knownNext=null; AI_MEM.foeKnowsNext=false;
   G.busy=true; render();
   const actor=G.current, target=onSelf?actor:1-actor;
   const type=G.queue.shift();
@@ -1598,6 +1948,7 @@ function closeModal(){
 function openItemDetail(ownerIdx, slotIdx){
   if(!G||G.over) return;
   if(isOnline()&&ownerIdx!==NET.myIdx) return;
+  if(isVsAI()&&ownerIdx!==0) return;
   const p=G.players[ownerIdx], id=p.items[slotIdx];
   if(!id||!ITEMS[id]) return;
   const item=ITEMS[id], rar=RARITY[item.rarity];
@@ -1621,6 +1972,7 @@ function openItemDetail(ownerIdx, slotIdx){
     AudioSys.play("click"); closeModal();
     if(NET.role==="guest"){ sendIntent({kind:"discard", itemId:id, slotIdx}); return; }
     p.items.splice(slotIdx,1);
+    if(isVsAI()&&ownerIdx===0) aiMemForgetFoeItem(id);
     log(pname(ownerIdx)+' 丢弃了 '+item.name+'，腾出一个道具栏。');
     render();
   };
@@ -1633,6 +1985,8 @@ function openItemDetail(ownerIdx, slotIdx){
 async function useItem(ownerIdx, slotIdx, remote){
   if(!G||G.busy||G.over) return false;
   if(isOnline()&&ownerIdx!==NET.myIdx&&!remote) return false;
+  if(isVsAI()&&ownerIdx===1&&!G.aiActing) return false;
+  if(isVsAI()&&ownerIdx===0&&G.current!==0) return false;
   const p=G.players[ownerIdx], foe=G.players[1-ownerIdx];
   const id=p.items[slotIdx]; if(!id||!ITEMS[id]) return false;
   const item=ITEMS[id];
@@ -1643,7 +1997,9 @@ async function useItem(ownerIdx, slotIdx, remote){
   if(id==="disk"&&G.reverseNext){ reject("逆转磁盘已经在生效中。"); return false; }
   if(id==="peek"&&G.queue.length===0){ reject("当前没有待播信号。"); return false; }
   p.items.splice(slotIdx,1);
+  if(isVsAI()&&ownerIdx===0) aiMemForgetFoeItem(id);
   p.stats.itemsUsed++;
+  Vibe.item();
   AudioSys.play(item.rarity==="legendary"||item.rarity==="epic"?"rare":"item");
   burst(ownerIdx,RARITY[item.rarity].color,item.rarity==="legendary"?30:16);
   log(pname(ownerIdx)+' 使用了 <span class="gold">'+item.name+'</span>。');
@@ -1652,6 +2008,8 @@ async function useItem(ownerIdx, slotIdx, remote){
     case "peek": {
       render();
       const next=G.queue[0];
+      if(isVsAI()&&ownerIdx===1){ AI_MEM.knownNext=next; break; }
+      if(isVsAI()&&ownerIdx===0) AI_MEM.foeKnowsNext=true;
       if(remote){
         /* 私密结果只发给使用者本人，绝不进广播状态 */
         netSend({t:"private",kind:"peek",next:next,dmg:dangerDamage()});
@@ -1664,6 +2022,7 @@ async function useItem(ownerIdx, slotIdx, remote){
     }
     case "chip": {
       render();
+      if(isVsAI()&&ownerIdx===1){ AI_MEM.knownFoeItems=foe.items.slice(); break; }
       if(remote){
         netSend({t:"private",kind:"chip",foeName:foe.name,items:foe.items.slice()});
         return true;
@@ -1685,7 +2044,8 @@ async function useItem(ownerIdx, slotIdx, remote){
       heal(ownerIdx,25,"饮下猩红药剂");
       break;
     case "jammer":
-      G.queue=shuffle(G.queue); G.intel=null; AudioSys.play("shuffle"); scopeExcite=1;
+      G.queue=shuffle(G.queue); G.intel=null; AI_MEM.knownNext=null; AI_MEM.foeKnowsNext=false;
+      AudioSys.play("shuffle"); scopeExcite=1;
       log('信号干扰器发出尖啸，剩余 '+G.queue.length+' 道信号被<span class="chaos">重新排列</span>，旧情报全部作废。');
       break;
     case "mirror":
@@ -1758,6 +2118,7 @@ function openHoldReveal(title, sub, secretHtml){
 function openFakeChoice(){
   if(!G||G.busy||G.over) return;
   if(isOnline()&&G.current!==NET.myIdx) return;
+  if(isVsAI()&&G.current!==0) return;
   const p=G.players[G.current];
   if(p.fakeUsed){ toast("本组信号已经制造过虚假信号了。"); return; }
   openModal('<h2>制造虚假信号</h2>'
@@ -1780,6 +2141,7 @@ function openFakeChoice(){
 }
 async function applyFake(type){
   if(!G||G.busy||G.over) return false;
+  if(isVsAI()&&G.current===1&&!G.aiActing) return false;
   const p=G.players[G.current];
   if(p.fakeUsed||!SIG[type]) return false;
   G.busy=true;
@@ -1795,6 +2157,7 @@ async function applyFake(type){
 async function desperateStrike(){
   if(!G||G.busy||G.over) return;
   if(isOnline()&&G.current!==NET.myIdx&&!NET.hostExecuting) return;
+  if(isVsAI()&&G.current===1&&!G.aiActing) return;
   const actor=G.current, p=G.players[actor];
   if(p.hp>=20||p.desperateUsed) return;
   p.desperateUsed=true; G.busy=true; render();
@@ -1813,6 +2176,478 @@ async function desperateStrike(){
   await advanceTurn(false);
 }
 
+/* ================================================================
+   人机对战 AI（广播员）— 纯决策引擎
+   只吃「公开信息视图」：剩余信号构成（数量，不是顺序）、双方血量与
+   公开状态（护盾/诅咒镜/束缚/额外行动/风险值/替身人偶状态牌）、
+   自己背包、对方道具数量，以及自己用窥视镜/透视芯片得到的信息。
+   引擎不访问游戏全局状态、不读信号顺序、不读玩家背包。
+   决策 = 期望值搜索（expectimax）：按剩余构成算概率，模拟自己行动
+   → 对手最优回应 → 自己再行动……，综合血量、递增伤害、对自己抽
+   安全保留回合、混乱事件期望、护盾/反弹/人偶/束缚/额外行动/
+   风险值/绝境反击。零随机失误：只有期望完全相等时才按固定顺序选。
+   玩家制造的虚假信号：来源不明且由对手刻意选择，理性上不携带
+   信息，AI 完全忽略那条假情报，只按公开构成计算。
+   ================================================================ */
+/* AI-ENGINE-START */
+const AI_ITEM_VALUE={peek:8,jammer:5,chip:4,battery:22,lock:18,potion:28,coin:10,mirror:24,watch:16,disk:14,doll:20,contract:26,avg:15};
+const AI_ITEM_MARGIN={peek:2,chip:6,jammer:3,battery:36,lock:8,potion:28,coin:9,mirror:18,watch:10,disk:4};
+function aiClone(s){
+  return {me:Object.assign({},s.me,{items:s.me.items.slice()}),
+    foe:Object.assign({},s.foe,{knownItems:s.foe.knownItems?s.foe.knownItems.slice():null}),
+    counts:Object.assign({},s.counts),knownNext:s.knownNext||null,foeKnows:!!s.foeKnows,
+    reverse:!!s.reverse,batch:s.batch,mode:s.mode,dmg:s.dmg,turn:s.turn,bonus:s.bonus||0};
+}
+function aiOther(k){ return k==="me"?"foe":"me"; }
+function aiTerminal(s){ return s.me.hp<=0||s.foe.hp<=0; }
+function aiUtility(s){
+  if(s.me.hp<=0&&s.foe.hp<=0) return -30;
+  if(s.foe.hp<=0) return 160;
+  if(s.me.hp<=0) return -160;
+  const eff=(p,hasDoll)=>{
+    let v=p.hp;
+    if(p.shield) v+=Math.min(s.dmg,20)*0.8;
+    if(p.reflect) v+=9;
+    if(hasDoll) v+=13;
+    v+=p.extra*6;
+    if(p.skip) v-=8;
+    if(p.hp<=s.dmg&&!p.shield&&!hasDoll) v-=7;
+    if(p.hp<20) v-=3;
+    return v;
+  };
+  const meDoll=s.me.items.includes("doll");
+  const meItems=s.me.items.reduce((a,id)=>a+(AI_ITEM_VALUE[id]||7.5),0);
+  let foeItems;
+  if(s.foe.knownItems){
+    const known=s.foe.knownItems.filter(Boolean);
+    foeItems=known.reduce((a,id)=>a+(AI_ITEM_VALUE[id]||7.5),0)
+      +Math.max(0,s.foe.itemCount-known.length)*15;
+  }else foeItems=s.foe.itemCount*15;
+  return 125*Math.tanh((eff(s.me,meDoll)-eff(s.foe,s.foe.hasDoll))/52)
+    +(s.me.hp-s.foe.hp)*0.32+(meItems-foeItems)*0.85
+    +(s.me.risk-s.foe.risk)*1.1
+    +((!s.me.despUsed&&s.me.hp<20)?2.5:0)-((!s.foe.despUsed&&s.foe.hp<20)?2.5:0)
+    +(s.turn==="me"?6:-6)
+    +(!s.me.fakeUsed?0.7:0)-(!s.foe.fakeUsed?0.7:0)
+    +(s.bonus||0);
+}
+function aiHeal(s,key,amt){ const p=s[key]; p.hp=Math.min(p.maxHp,p.hp+amt); }
+function aiDamage(s,victimKey,amount,sourceKey,opts){
+  opts=opts||{};
+  const victim=s[victimKey];
+  if(amount<=0||victim.hp<=0) return 0;
+  if(victim.reflect&&sourceKey!==victimKey&&!opts.ignoreReflect){
+    victim.reflect=false;
+    return aiDamage(s,sourceKey,amount,victimKey,{ignoreReflect:true});
+  }
+  if(victim.shield&&!opts.ignoreShield){ victim.shield=false; return 0; }
+  if(victim.hp-amount<=0){
+    const hasDoll=victimKey==="me"?victim.items.includes("doll"):victim.hasDoll;
+    if(hasDoll){
+      if(victimKey==="me") victim.items.splice(victim.items.indexOf("doll"),1);
+      else{
+        victim.hasDoll=false;
+        victim.itemCount=Math.max(0,victim.itemCount-1);
+        if(victim.knownItems){ const i=victim.knownItems.indexOf("doll"); if(i>=0) victim.knownItems.splice(i,1); }
+      }
+      const actual=Math.max(0,victim.hp-10); victim.hp=10; return actual;
+    }
+    const actual=victim.hp; victim.hp=0; return actual;
+  }
+  victim.hp-=amount; return amount;
+}
+function aiGainAvg(s,key){
+  if(key==="me"){ if(s.me.items.length<5) s.me.items.push("avg"); }
+  else s.foe.itemCount=Math.min(5,s.foe.itemCount+1);
+}
+function aiMaybeNewBatch(s){
+  const total=s.counts.safe+s.counts.danger+s.counts.chaos;
+  if(total>0.01) return;
+  s.batch++;
+  s.dmg=Math.min(50,20+Math.max(0,s.batch-3)*5);
+  s.counts=s.mode==="quick"?{safe:2.2,danger:1.8,chaos:0.5}
+    :s.mode==="extreme"?{safe:2.2,danger:2.3,chaos:1.9}
+    :{safe:2.6,danger:2.4,chaos:0.9};
+  s.reverse=false; s.knownNext=null; s.foeKnows=false;
+  s.me.fakeUsed=false; s.foe.fakeUsed=false;
+  const grant=s.mode==="quick"?1:2;
+  for(let i=0;i<grant;i++){ aiGainAvg(s,"me"); aiGainAvg(s,"foe"); }
+}
+function aiPassTurn(s,actorKey,keepTurn){
+  if(keepTurn) return;
+  const actor=s[actorKey];
+  if(actor.extra>0){ actor.extra--; return; }
+  s.turn=aiOther(actorKey);
+  for(let guard=0;guard<2;guard++){
+    const p=s[s.turn];
+    if(!p.skip) break;
+    p.skip=false;
+    s.turn=aiOther(s.turn);
+  }
+}
+function aiFinishOutcome(s,actorKey,onSelf,keepTurn,depth){
+  if(aiTerminal(s)) return aiUtility(s);
+  const actor=s[actorKey];
+  if(onSelf){
+    actor.risk++;
+    if(actor.risk>=3){
+      actor.risk=0;
+      const reward=aiClone(s);
+      if(reward.me&&actorKey==="me"&&reward.me.items.length<5) reward.me.items.push("avg");
+      else if(actorKey==="foe"&&reward.foe.itemCount<5) reward.foe.itemCount++;
+      else aiHeal(reward,actorKey,15);
+      aiMaybeNewBatch(reward); aiPassTurn(reward,actorKey,keepTurn);
+      const punish=aiClone(s);
+      aiDamage(punish,actorKey,15,aiOther(actorKey),{ignoreReflect:true});
+      aiMaybeNewBatch(punish); aiPassTurn(punish,actorKey,keepTurn);
+      return 0.6*aiNodeValue(reward,depth-1)+0.4*aiNodeValue(punish,depth-1);
+    }
+  }else actor.risk=0;
+  aiMaybeNewBatch(s);
+  aiPassTurn(s,actorKey,keepTurn);
+  return aiNodeValue(s,depth-1);
+}
+function aiChaosMagnitudes(s){
+  const ex=s.mode==="extreme";
+  const avg=(weak,strong)=>ex?weak*0.6+strong*0.4:weak;
+  return {pulse:avg(10,16),amp:avg(30,40),heal:avg(20,30),reverse:avg(20,28)};
+}
+function aiChaosValue(s,actorKey,targetKey,onSelf,depth){
+  const otherKey=aiOther(targetKey);
+  const lowHp=Math.min(s.me.hp,s.foe.hp)<=38;
+  if(lowHp&&depth>=3){
+    /* 血量低时混乱事件可能直接分胜负：逐个事件精确枚举 */
+    const ex=s.mode==="extreme";
+    const variants=(weak,strong)=>ex?[[weak,0.6],[strong,0.4]]:[[weak,1]];
+    const events=[];
+    const add=(w,fn)=>events.push({w,fn});
+    variants(10,16).forEach(([d,p])=>add(3*p,c=>{ aiDamage(c,"me",d,actorKey); aiDamage(c,"foe",d,actorKey); }));
+    variants(30,40).forEach(([d,p])=>add(3*p,c=>{ aiDamage(c,targetKey,d,actorKey); }));
+    variants(20,30).forEach(([d,p])=>add(2*p,c=>{ aiHeal(c,targetKey,d); }));
+    add(2,c=>{ aiGainAvg(c,"me"); aiGainAvg(c,"foe"); });
+    add(2,c=>{ c[targetKey].skip=true; });
+    variants(20,28).forEach(([d,p])=>add(2*p,c=>{ aiDamage(c,otherKey,d,actorKey); }));
+    add(2,c=>{ c[targetKey].shield=true; });
+    add(2,c=>{ c.knownNext=null; c.foeKnows=false; });
+    add(1,c=>{
+      if(targetKey==="me"&&c.foe.itemCount>0&&c.me.items.length<5){ c.foe.itemCount--; c.me.items.push("avg"); }
+      else if(targetKey==="foe"&&c.me.items.length>0&&c.foe.itemCount<5){
+        let idx=0,best=1e9;
+        c.me.items.forEach((id,i)=>{ const v=Math.abs((AI_ITEM_VALUE[id]||7.5)-7.5); if(v<best){best=v;idx=i;} });
+        c.me.items.splice(idx,1); c.foe.itemCount++;
+      }
+    });
+    const total=events.reduce((a,e)=>a+e.w,0);
+    let v=0;
+    for(const e of events){
+      const c=aiClone(s); e.fn(c);
+      v+=(e.w/total)*aiFinishOutcome(c,actorKey,onSelf,false,depth);
+    }
+    return v;
+  }
+  /* 血量充足时用期望值近似混乱事件 */
+  const m=aiChaosMagnitudes(s), T=19;
+  const c=aiClone(s);
+  const delta={me:0,foe:0};
+  delta.me-=3/T*m.pulse; delta.foe-=3/T*m.pulse;
+  delta[targetKey]-=3/T*m.amp;
+  delta[targetKey]+=2/T*Math.min(m.heal,Math.max(0,c[targetKey].maxHp-c[targetKey].hp));
+  delta[otherKey]-=2/T*m.reverse;
+  c.me.hp=Math.max(0.5,Math.min(c.me.maxHp,c.me.hp+delta.me));
+  c.foe.hp=Math.max(0.5,Math.min(c.foe.maxHp,c.foe.hp+delta.foe));
+  const sign=targetKey==="me"?1:-1;
+  c.bonus=(c.bonus||0)+sign*(2/T*15+2/T*16+2/T*18+1/T*15);
+  return aiFinishOutcome(c,actorKey,onSelf,false,depth);
+}
+function aiSignalOutcome(s,actorKey,onSelf,type,depth){
+  const c=aiClone(s);
+  c.counts[type]=Math.max(0,c.counts[type]-1);
+  const reversed=c.reverse; c.reverse=false;
+  c.knownNext=null; c.foeKnows=false;
+  const targetKey=onSelf?actorKey:aiOther(actorKey);
+  let keepTurn=false;
+  if(type==="safe"){
+    if(reversed) aiDamage(c,targetKey,10,actorKey);
+    else if(onSelf) keepTurn=true;
+  }else if(type==="danger"){
+    if(reversed) aiHeal(c,targetKey,20);
+    else aiDamage(c,targetKey,c.dmg,actorKey);
+  }else{
+    if(reversed){ if(onSelf) keepTurn=true; }
+    else return aiChaosValue(c,actorKey,targetKey,onSelf,depth);
+  }
+  return aiFinishOutcome(c,actorKey,onSelf,keepTurn,depth);
+}
+function aiTypeProbs(s){
+  if(s.knownNext){
+    const p={safe:0,danger:0,chaos:0}; p[s.knownNext]=1; return p;
+  }
+  const t=s.counts.safe+s.counts.danger+s.counts.chaos;
+  if(t<=0) return {safe:1,danger:0,chaos:0};
+  return {safe:s.counts.safe/t,danger:s.counts.danger/t,chaos:s.counts.chaos/t};
+}
+function aiActions(s,actorKey,depth){
+  const p=s[actorKey], acts=[
+    {kind:"signal",onSelf:false},
+    {kind:"signal",onSelf:true}
+  ];
+  if(!p.fakeUsed&&((depth||4)>=3||s.counts.danger>s.counts.safe+s.counts.chaos)) acts.push({kind:"fake"});
+  if(p.hp<20&&p.hp>0&&!p.despUsed) acts.push({kind:"desperate"});
+  const hasContract=actorKey==="me"
+    ? s.me.items.includes("contract")
+    : !!(s.foe.knownItems&&s.foe.knownItems.includes("contract"));
+  if(hasContract) acts.push({kind:"contract"});
+  return acts;
+}
+function aiActionValue(s,actorKey,act,depth){
+  if(act.kind==="signal"){
+    const probs=aiTypeProbs(s);
+    let v=0;
+    for(const type of ["safe","danger","chaos"]){
+      if(probs[type]>0) v+=probs[type]*aiSignalOutcome(s,actorKey,act.onSelf,type,depth);
+    }
+    return v;
+  }
+  if(act.kind==="fake"){
+    const c=aiClone(s);
+    c[actorKey].fakeUsed=true;
+    aiPassTurn(c,actorKey,false);
+    return aiNodeValue(c,depth-1);
+  }
+  if(act.kind==="desperate"){
+    const hit=aiClone(s); hit[actorKey].despUsed=true;
+    aiDamage(hit,aiOther(actorKey),35,actorKey);
+    aiPassTurn(hit,actorKey,false);
+    const miss=aiClone(s); miss[actorKey].despUsed=true;
+    aiDamage(miss,actorKey,15,aiOther(actorKey),{ignoreReflect:true});
+    aiPassTurn(miss,actorKey,false);
+    return 0.5*aiNodeValue(hit,depth-1)+0.5*aiNodeValue(miss,depth-1);
+  }
+  if(act.kind==="contract"){
+    const c=aiClone(s);
+    if(actorKey==="me") c.me.items.splice(c.me.items.indexOf("contract"),1);
+    else{
+      c.foe.itemCount=Math.max(0,c.foe.itemCount-1);
+      const i=c.foe.knownItems.indexOf("contract"); if(i>=0) c.foe.knownItems.splice(i,1);
+    }
+    aiDamage(c,aiOther(actorKey),30,actorKey);
+    aiDamage(c,actorKey,20,aiOther(actorKey),{ignoreReflect:true});
+    aiPassTurn(c,actorKey,false);
+    return aiNodeValue(c,depth-1);
+  }
+  return aiUtility(s);
+}
+function aiNodeValue(s,depth){
+  if(aiTerminal(s)||depth<=0) return aiUtility(s);
+  const actorKey=s.turn;
+  const acts=aiActions(s,actorKey,depth);
+  if(actorKey==="foe"&&s.foeKnows&&!s.knownNext){
+    /* 对手窥视过：他会按真实类型选行动，AI 按概率对每种类型取对手最优 */
+    const probs=aiTypeProbs(s);
+    let v=0;
+    for(const type of ["safe","danger","chaos"]){
+      if(probs[type]<=0) continue;
+      let best=Infinity;
+      for(const act of acts){
+        const av=act.kind==="signal"
+          ? aiSignalOutcome(s,actorKey,act.onSelf,type,depth)
+          : aiActionValue(s,actorKey,act,depth);
+        if(av<best) best=av;
+      }
+      v+=probs[type]*best;
+    }
+    return v;
+  }
+  if(actorKey==="foe"&&s.knownNext&&!s.foeKnows){
+    /* AI 窥视知道类型、对手不知道：对手按公开构成选行动，
+       AI 用自己知道的真实类型评估那个行动的结果 */
+    const belief=aiClone(s); belief.knownNext=null;
+    let foeAct=acts[0], foeBest=Infinity;
+    for(const act of acts){
+      const v=aiActionValue(belief,actorKey,act,depth);
+      if(v<foeBest){ foeBest=v; foeAct=act; }
+    }
+    return aiActionValue(s,actorKey,foeAct,depth);
+  }
+  let best=actorKey==="me"?-Infinity:Infinity;
+  for(const act of acts){
+    const v=aiActionValue(s,actorKey,act,depth);
+    if(actorKey==="me"?v>best:v<best) best=v;
+  }
+  return best;
+}
+function aiStateAfterItem(s,id){
+  const c=aiClone(s);
+  c.me.items.splice(c.me.items.indexOf(id),1);
+  switch(id){
+    case "potion": aiHeal(c,"me",25); break;
+    case "battery": aiHeal(c,"me",10); c.me.shield=true; break;
+    case "lock": c.foe.skip=true; break;
+    case "mirror": c.me.reflect=true; break;
+    case "watch": c.me.extra=Math.min(2,c.me.extra+1); break;
+    case "disk": c.reverse=true; break;
+    case "jammer": c.knownNext=null; c.foeKnows=false; break;
+  }
+  return c;
+}
+function aiDecide(view){
+  const s=aiClone(view); s.turn="me";
+  const DEPTH=4;
+  const rootActs=aiActions(s,"me",DEPTH).map(act=>({
+    act,value:aiActionValue(s,"me",act,DEPTH)
+  }));
+  rootActs.sort((a,b)=>b.value-a.value);
+  const bestRoot=rootActs[0];
+  const holdValue=bestRoot.value;
+  const holdValue3=aiNodeValue(s,3);
+  const fullInv=s.me.items.length>=5;
+  const nearFull=s.me.items.length===4;
+  const stakesLow=s.me.hp<=s.dmg+10;
+  const foeLethal=s.foe.hp<=s.dmg+5;
+  let bestItem=null; const itemDebug={};
+  const uniqueItems=[...new Set(s.me.items)];
+  for(const id of uniqueItems){
+    if(id==="doll"||id==="contract"||id==="avg") continue;
+    if(id==="lock"&&s.foe.skip) continue;
+    if(id==="mirror"&&s.me.reflect) continue;
+    if(id==="disk"&&s.reverse) continue;
+    if(id==="watch"&&s.me.extra>=2) continue;
+    if(id==="peek"&&s.knownNext) continue;
+    if(id==="chip"&&s.foe.knownItems&&s.foe.itemCount<=s.foe.knownItems.filter(Boolean).length) continue;
+    let useValue;
+    if(id==="peek"){
+      const probs=aiTypeProbs(s);
+      useValue=0;
+      for(const type of ["safe","danger","chaos"]){
+        if(probs[type]<=0) continue;
+        const c=aiClone(s);
+        c.me.items.splice(c.me.items.indexOf("peek"),1);
+        c.knownNext=type;
+        useValue+=probs[type]*aiNodeValue(c,3);
+      }
+    }else if(id==="chip"){
+      const infoBonus=s.foe.itemCount===0?0
+        :2+s.foe.itemCount*1.2+(s.foe.hp<=35?3:0)+(s.me.hp<=30?2:0);
+      useValue=holdValue3+infoBonus-AI_ITEM_VALUE.chip*0.85;
+    }else if(id==="coin"){
+      const outcomes=[
+        [0.22,c=>aiHeal(c,"me",15)],
+        [0.20,c=>{ c.me.shield=true; }],
+        [0.18,c=>aiGainAvg(c,"me")],
+        [0.18,c=>aiDamage(c,"foe",12,"me")],
+        [0.14,c=>aiDamage(c,"me",12,"foe",{ignoreReflect:true})],
+        [0.08,c=>{ c.me.skip=true; }]
+      ];
+      useValue=0;
+      for(const [p,fn] of outcomes){
+        const c=aiClone(s);
+        c.me.items.splice(c.me.items.indexOf("coin"),1);
+        fn(c);
+        useValue+=p*aiNodeValue(c,3);
+      }
+    }else{
+      useValue=aiNodeValue(aiStateAfterItem(s,id),3)+((id==="lock"||id==="watch")?13:0)+(id==="jammer"&&s.foeKnows?8:0);
+    }
+    let margin=AI_ITEM_MARGIN[id]||1.5;
+    if(fullInv) margin-=6;
+    else if(nearFull) margin-=2.5;
+    if(stakesLow&&["potion","battery","mirror","coin","peek"].includes(id)) margin-=6;
+    if(s.me.hp<=s.dmg&&["potion","battery","mirror","coin"].includes(id)) margin-=16;
+    if(holdValue3<-90&&["potion","battery","mirror","coin","peek","lock"].includes(id)) margin-=22;
+    if(foeLethal&&["lock","watch","disk","peek"].includes(id)) margin-=4;
+    if(id==="peek"&&s.me.items.includes("disk")) margin-=2;
+    if(id==="coin"&&s.me.hp+15<s.foe.hp) margin-=5;
+    const net=useValue-holdValue3-margin; itemDebug[id]={useValue:Math.round(useValue*10)/10,net:Math.round(net*10)/10};
+    if(net>0&&(!bestItem||net>bestItem.net)) bestItem={id,useValue,net};
+  }
+  if(bestItem) return {kind:"item",id:bestItem.id,value:bestItem.useValue,holdValue,debug:{hold3:holdValue3,items:itemDebug}};
+  const act=bestRoot.act;
+  if(act.kind==="signal") return {kind:"signal",onSelf:act.onSelf,value:bestRoot.value,holdValue,debug:{hold3:holdValue3,items:itemDebug}};
+  return {kind:act.kind,value:bestRoot.value,holdValue,debug:{hold3:holdValue3,items:itemDebug}};
+}
+/* AI-ENGINE-END */
+
+/* ---------------- 人机对战执行层 ----------------
+   把公开信息组装成视图喂给决策引擎；引擎看不到信号顺序和玩家背包。 */
+function aiBuildView(){
+  const counts={safe:0,danger:0,chaos:0};
+  G.queue.forEach(s=>counts[s]++);
+  const me=G.players[1], foe=G.players[0];
+  const pub=p=>({hp:p.hp,maxHp:p.maxHp,shield:p.shield,reflect:p.reflect,skip:p.skip,
+    extra:p.extra,risk:p.risk,fakeUsed:p.fakeUsed,despUsed:p.despUsed});
+  return {
+    me:Object.assign(pub(me),{items:me.items.slice()}),
+    foe:Object.assign(pub(foe),{
+      itemCount:foe.items.length,
+      knownItems:AI_MEM.knownFoeItems?AI_MEM.knownFoeItems.slice():null,
+      hasDoll:foe.items.includes("doll") /* 替身人偶在状态牌上公开显示 */
+    }),
+    counts:counts,
+    knownNext:AI_MEM.knownNext,
+    foeKnows:AI_MEM.foeKnowsNext,
+    reverse:G.reverseNext,
+    batch:G.batch, mode:G.mode, dmg:dangerDamage(), turn:"me"
+  };
+}
+function aiFakeType(){
+  if(AI_MEM.knownNext==="danger") return "safe";
+  if(AI_MEM.knownNext==="safe") return "danger";
+  const counts={safe:0,danger:0,chaos:0};
+  G.queue.forEach(s=>counts[s]++);
+  return counts.danger>=counts.safe?"safe":"danger";
+}
+function scheduleAI(){
+  if(!G||!G.vsAI||G.over||G.current!==1||aiRunning) return;
+  const seq=G.seq;
+  setTimeout(()=>{ if(G&&G.seq===seq) aiTakeTurn(seq); },620);
+}
+async function aiTakeTurn(seq){
+  if(aiRunning) return;
+  aiRunning=true;
+  let freeItemsUsed=0;
+  try{
+    let steps=0;
+    while(G&&G.seq===seq&&G.vsAI&&!G.over&&G.current===1&&steps<16){
+      steps++;
+      G.aiThinking=true; render();
+      await wait(850+Math.random()*550);
+      if(!G||G.seq!==seq||G.over||G.current!==1) break;
+      let view=aiBuildView();
+      /* 一回合最多部署两件免费道具，避免把背包一次倒空；濒危保命除外 */
+      if(freeItemsUsed>=2&&G.players[1].hp>25){
+        view.me.items=view.me.items.filter(id=>id==="contract"||id==="doll");
+      }
+      const act=aiDecide(view);
+      G.aiThinking=false; G.aiActing=true; render();
+      if(act.kind==="item"){
+        const idx=G.players[1].items.indexOf(act.id);
+        if(idx<0) break;
+        freeItemsUsed++;
+        await useItem(1,idx);
+      }else if(act.kind==="contract"){
+        const idx=G.players[1].items.indexOf("contract");
+        if(idx<0) break;
+        await useItem(1,idx);
+      }else if(act.kind==="desperate"){
+        await desperateStrike();
+      }else if(act.kind==="fake"){
+        await applyFake(aiFakeType());
+      }else{
+        await useSignal(!!act.onSelf);
+      }
+      if(G) G.aiActing=false;
+      if(G&&!G.over&&G.current===1) await wait(380);
+    }
+  }finally{
+    aiRunning=false;
+    if(G&&G.seq===seq){
+      G.aiThinking=false; G.aiActing=false;
+      if(!G.over) render();
+      if(G.vsAI&&!G.over&&G.current===1) scheduleAI();
+    }
+  }
+}
+
 /* ---------------- 开局 / 结算 / 菜单 ---------------- */
 async function startGame(opts){
   opts=opts||{};
@@ -1822,9 +2657,12 @@ async function startGame(opts){
   const n0=(opts.names?opts.names[0]:($("name0").value.trim()||"守夜人")).slice(0,8);
   const n1=(opts.names?opts.names[1]:($("name1").value.trim()||"播音员")).slice(0,8);
   if(NET.role==="host"){ NET.logs=[]; NET.logSeq=0; NET.resultShown=false; NET.rematchMe=false; NET.rematchPeer=false; }
+  AI_MEM.knownNext=null; AI_MEM.knownFoeItems=null; AI_MEM.foeKnowsNext=false;
   G={ mode:mode, players:[newPlayer(n0,cfg.hp),newPlayer(n1,cfg.hp)],
       current:Math.random()<0.5?0:1, queue:[], batch:1, turn:1,
-      busy:true, over:false, winner:null, intel:null, reverseNext:false, justGenerated:false };
+      busy:true, over:false, winner:null, intel:null, reverseNext:false, justGenerated:false,
+      vsAI:!!opts.vsAI, seq:++gameSeq, aiThinking:false, aiActing:false };
+  AudioSys.setScene("game");
   $("menuScreen").hidden=true;
   $("gameScreen").hidden=false;
   $("menuBtn").hidden=false;
@@ -1835,9 +2673,12 @@ async function startGame(opts){
   AudioSys.play("static");
   log('<span class="sys">广播开始。</span>'+pname(0)+' 与 '+pname(1)+' 被困在地下广播站，生命值各 '+cfg.hp+'。');
   log('<span class="sys">抽签决定</span>由 '+pname(G.current)+' 先行动。双方各获得起始道具。');
+  if(G.vsAI) log('<span class="sys">人机对战。</span>'+pname(1)+' 会算概率、会用道具，但看不到信号顺序和你的背包。');
   await wait(900);
   await startBatch(true);
   G.busy=false; render(); AudioSys.updateHeartbeat();
+  if(!G.vsAI||G.current===0) Vibe.turn();
+  scheduleAI();
 }
 function showResult(){
   const w=G.winner;
@@ -1869,6 +2710,10 @@ function showResult(){
     $("againBtn").onclick=()=>{ AudioSys.play("click"); requestRematch(); };
     $("backMenuBtn").onclick=()=>{ AudioSys.play("click"); exitRoom(true); };
     updateRematchUI();
+  }else if(isVsAI()){
+    const names=[G.players[0].name,G.players[1].name], mode=G.mode;
+    $("againBtn").onclick=()=>{ AudioSys.play("click"); startGame({vsAI:true,names:names,mode:mode}); };
+    $("backMenuBtn").onclick=()=>{ AudioSys.play("click"); backToMenu(); };
   }else{
     $("againBtn").onclick=()=>{ AudioSys.play("click"); startGame(); };
     $("backMenuBtn").onclick=()=>{ AudioSys.play("click"); backToMenu(); };
@@ -1877,7 +2722,9 @@ function showResult(){
 function backToMenu(){
   closeModal();
   G=null;
+  gameSeq++;
   AudioSys.stopHeartbeat();
+  AudioSys.setScene("menu");
   $("gameScreen").hidden=true;
   $("menuScreen").hidden=false;
   $("menuBtn").hidden=true;
@@ -2609,7 +3456,14 @@ function init(){
       });
     });
   });
-  $("startBtn").addEventListener("click",()=>{ AudioSys.play("click"); startGame(); });
+  $("startBtn").addEventListener("click",()=>{ AudioSys.init(); AudioSys.play("click"); startGame(); });
+  $("aiStartBtn").addEventListener("click",()=>{
+    AudioSys.init(); AudioSys.play("click");
+    const name=($("aiPlayerName").value.trim()||"守夜人").slice(0,8);
+    startGame({vsAI:true,names:[name,"广播员"],mode:selectedMode});
+  });
+  $("aiPlayerName").addEventListener("keydown",e=>{ if(e.key==="Enter") $("aiStartBtn").click(); });
+  document.addEventListener("pointerdown",()=>{ Vibe.armed=true; },{once:true});
   $("createRoomBtn").addEventListener("click",()=>{ AudioSys.play("click"); createRoom(); });
   $("joinRoomBtn").addEventListener("click",()=>{ AudioSys.play("click"); joinRoom(); });
   $("roomCodeInput").addEventListener("input",e=>{ e.target.value=normalizeRoomCode(e.target.value); });
@@ -2641,6 +3495,14 @@ function init(){
     e.currentTarget.setAttribute("aria-pressed",String(on));
     AudioSys.setMusic(on);
     toast(on?"背景音乐已开启":"背景音乐已关闭");
+  });
+  $("vibeBtn").addEventListener("click",e=>{
+    Vibe.armed=true;
+    const on=e.currentTarget.getAttribute("aria-pressed")!=="true";
+    e.currentTarget.setAttribute("aria-pressed",String(on));
+    Vibe.on=on;
+    if(on&&!Vibe.supported) toast("这台设备浏览器不支持网页震动（iPhone 浏览器不支持，安卓可用），游戏照常玩。");
+    else { toast(on?"震动已开启":"震动已关闭"); if(on) Vibe.fire([35,40,35]); }
   });
   $("sfxBtn").addEventListener("click",e=>{
     AudioSys.init();
